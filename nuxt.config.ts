@@ -42,6 +42,15 @@ export default defineNuxtConfig({
     ]
   },
 
+  // Pre-bundle the dependencies that Vite otherwise discovers only at runtime. Without this, a freshly
+  // started dev server re-bundles during the first page loads and reloads them ("Outdated Optimize Dep"),
+  // which breaks the smoke tests in CI.
+  vite: {
+    optimizeDeps: {
+      include: ['@vue/devtools-core', '@unovis/vue']
+    }
+  },
+
   eslint: {
     config: {
       stylistic: {
