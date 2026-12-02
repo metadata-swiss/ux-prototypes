@@ -1,0 +1,151 @@
+@import "tailwindcss" theme(static);
+@import "@nuxt/ui";
+
+/* Look of the Swiss federal design system (decision E13, path A): Nuxt UI stays, its tokens take the values
+   of https://github.com/swiss/designsystem (css/skins/default.postcss, app/tailwind.config.js, version 1.0.5).
+   Font: Noto Sans (SIL Open Font License), loaded by @nuxt/fonts. Colours: red brand scale ("primary") and
+   blue-grey scale ("secondary") of the design system; neutral greys are Tailwind's gray, as in the design system. */
+@theme static {
+  --font-sans: 'Noto Sans', 'Verdana', sans-serif;
+
+  /* The design system knows two weights only: regular and bold. Nuxt UI's "medium" (labels, buttons, navigation)
+     becomes regular, "semibold" (headings, table headers) becomes bold. */
+  --font-weight-medium: 400;
+  --font-weight-semibold: 700;
+
+  /* Shadows of the design system (app/tailwind.config.js): cards lie on the page with a soft shadow, no border */
+  --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  --shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.06), 0px 1px 5px 0px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0px 2px 4px -1px rgba(0, 0, 0, 0.06), 0px 4px 10px -1px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0px 2px 6px -1px rgba(0, 0, 0, 0.06), 0px 5px 20px -3px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0px 6px 10px -5px rgba(0, 0, 0, 0.06), 0px 15px 25px -3px rgba(0, 0, 0, 0.09);
+  --shadow-2xl: 0px 10px 20px 0px rgba(0, 0, 0, 0.06), 1px 10px 70px -8px rgba(0, 0, 0, 0.13);
+
+  /* Focus ring of the design system (purple-500; purple-300 on dark backgrounds) */
+  --color-focus: #8655f6;
+  --color-focus-on-dark: #c4b5fd;
+
+  /* Design system: --color-primary-50 … 900. 950 is extrapolated (not part of the design system). */
+  --color-swiss-red-50: #ffedee;
+  --color-swiss-red-100: #fae1e2;
+  --color-swiss-red-200: #ffccce;
+  --color-swiss-red-300: #fa9da1;
+  --color-swiss-red-400: #fc656b;
+  --color-swiss-red-500: #e53940;
+  --color-swiss-red-600: #d8232a;
+  --color-swiss-red-700: #bf1f25;
+  --color-swiss-red-800: #99191e;
+  --color-swiss-red-900: #801519;
+  --color-swiss-red-950: #4d0c0f;
+
+  /* Design system: --color-secondary-50 … 900 */
+  --color-swiss-slate-50: #f0f4f7;
+  --color-swiss-slate-100: #dfe4e9;
+  --color-swiss-slate-200: #acb4bd;
+  --color-swiss-slate-300: #828e9a;
+  --color-swiss-slate-400: #596978;
+  --color-swiss-slate-500: #46596b;
+  --color-swiss-slate-600: #2f4356;
+  --color-swiss-slate-700: #263645;
+  --color-swiss-slate-800: #1c2834;
+  --color-swiss-slate-900: #131b22;
+  --color-swiss-slate-950: #0b1014;
+}
+
+/* Small radii as in the design system (buttons 2 px, boxes 3–6 px). Nuxt UI derives rounded-sm … 3xl from this. */
+:root {
+  --ui-radius: 0.125rem;
+  /* Page width of the design system: up to 1544 px (container 2xl) */
+  --ui-container: 96.5rem;
+  /* Background bands that separate sections of a page (design system bg--secondary-50) */
+  --ui-bg-band: var(--color-swiss-slate-50);
+  /* Border of form fields: the design system uses a dark grey (text-500), 4.8:1 on white instead of a light line */
+  --ui-border-input: var(--ui-color-neutral-500);
+}
+
+/* Text grows on wide screens, as in the design system (text--xs … text--lg: one step larger from 1280 px).
+   Only the type scale changes; spacing and widths stay the same. */
+@media (width >= 80rem) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-sm: 1rem;
+    --text-base: 1.125rem;
+    --text-lg: 1.25rem;
+  }
+}
+
+/* Keyboard focus as in the design system: one purple ring for every element, lighter on the dark top bar and
+   footer. Replaces the light red outline of Nuxt UI (the colour is forced, the components set their own). */
+:focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px !important;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role="combobox"]:focus-visible {
+  --tw-ring-color: var(--color-focus) !important;
+  outline-offset: 0 !important;
+}
+.bg-swiss-slate-600 :focus-visible,
+.bg-swiss-slate-700 :focus-visible {
+  outline-color: var(--color-focus-on-dark) !important;
+}
+
+/* Contrast fixes for WCAG 2.1 AA (NFR-02). Nuxt UI uses the 500 step for text on a 10 % tint of
+   the same colour, which only reaches 3.3:1 for most hues. The 500/600 steps are therefore shifted
+   one or two steps darker. */
+:root {
+  /* Design system red one step darker: #bf1f25 ("primary-700", the design system's hover colour). The brand red
+     #d8232a reaches 5:1 on white but only 4.3:1 as small text on a 10 % tint of itself (subtle badges). */
+  --ui-primary: var(--ui-color-primary-700);
+  /* Blue-grey #46596b (design system "secondary-500", filled buttons): 7:1 with white text */
+  --ui-secondary: var(--ui-color-secondary-500);
+  /* green-500 → green-800, red-500 → red-700, blue-500 → blue-700, amber-500 → amber-800 */
+  --ui-color-success-500: var(--color-green-800);
+  --ui-color-success-600: var(--color-green-900);
+  --ui-color-error-500: oklch(50.5% 0.213 27.518);
+  --ui-color-error-600: oklch(44.4% 0.177 26.899);
+  --ui-color-info-500: oklch(48.8% 0.243 264.376);
+  --ui-color-info-600: oklch(42.4% 0.199 265.638);
+  --ui-color-warning-500: oklch(47.6% 0.114 61.907);
+  --ui-color-warning-600: oklch(42% 0.1 60);
+}
+
+
+/* Text tokens shifted one step darker so that all text meets WCAG 2.1 AA (4.5:1) on the
+   default and elevated backgrounds. Nuxt UI defaults to neutral-400 for "dimmed", which only
+   reaches 2.6:1 on white. See NFR-02 in context/REQUIREMENTS.md. The design system's body text is gray-800. */
+:root {
+  --ui-text-dimmed: var(--ui-color-neutral-500);
+  --ui-text-muted: var(--ui-color-neutral-600);
+  --ui-text-toned: var(--ui-color-neutral-700);
+  --ui-text: var(--ui-color-neutral-800);
+}
+
+
+/* Series colour of the trend charts (TrendChart.vue). The blue-grey of the design system reads as grey in a chart,
+   so the charts use the blue of the design system's "info" family – checked with the dataviz palette validator
+   (lightness band, chroma, contrast against the surface). */
+:root {
+  --chart-series: #2563eb;
+}
+
+/* Unovis (trend charts): recessive grid and axes, tooltip in the colours of the theme */
+:root {
+  --vis-font-family: var(--font-sans);
+  --vis-axis-font-family: var(--font-sans);
+  --vis-axis-grid-color: var(--ui-border);
+  --vis-axis-domain-color: var(--ui-border-accented);
+  --vis-axis-tick-color: var(--ui-border-accented);
+  --vis-axis-tick-label-color: var(--ui-text-muted);
+  --vis-axis-label-color: var(--ui-text-muted);
+  --vis-crosshair-line-stroke-color: var(--ui-border-accented);
+  --vis-tooltip-background-color: var(--ui-bg-elevated);
+  --vis-tooltip-border-color: var(--ui-border);
+  --vis-tooltip-text-color: var(--ui-text-highlighted);
+}
+
+/* Slight word spacing as in the design system's typography foundation */
+html {
+  word-spacing: 0.0625em;
+}

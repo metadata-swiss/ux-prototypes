@@ -1,0 +1,70 @@
+# Continuous integration: lint, types, data validation, database build and smoke tests.
+# The smoke tests start the dev server themselves, so no external service is needed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Validate mock data
+        run: npm run validate:data
+
+      - name: Build the catalogue database
+        run: npm run db:build
+
+      - name: Install Chrome for the smoke tests
+        run: npx playwright install --with-deps chrome
+
+      - name: Start the dev server
+        run: |
+          npm run dev > /tmp/dev.log 2>&1 &
+          echo $! > /tmp/dev.pid
+        env:
+          NUXT_IGNORE_LOCK: '1'
+
+      - name: Wait for the dev server
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              echo "dev server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "dev server did not start"
+          cat /tmp/dev.log
+          exit 1
+
+      - name: Smoke tests
+        run: npm run test:smoke
+
+      - name: Accessibility (WCAG 2.1 AA)
+        run: npm run check:a11y
+
+      - name: Accessibility in dark mode
+        run: DARK=1 npm run check:a11y
+
+      - name: Stop the dev server
+        if: always()
+        run: kill "$(cat /tmp/dev.pid)" || true

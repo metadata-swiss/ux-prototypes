@@ -1,0 +1,38 @@
+# SQLite database (rebuilt with npm run db:build from the committed snapshot)
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# VSC
+.history
+
+# Separate reference project with its own git repository
+_Elyze-Oblique/
+
+# Screenshots of npm run check:responsive
+.screenshots
