@@ -40,7 +40,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
   }]
 ])
 
-const avatar = computed(() => user.value ? { src: user.value.avatar, alt: formatUserName(user.value) } : undefined)
+const avatar = computed(() => user.value ? { src: assetPath(user.value.avatar), alt: formatUserName(user.value) } : undefined)
 
 /** Visible text of the trigger – the accessible name must contain it (WCAG 2.5.3) */
 const visibleLabel = computed(() => {

@@ -23,7 +23,7 @@ const accounts = signedInRoles.map((key) => {
     key,
     name: prototypeRoles[key].label,
     description: prototypeRoles[key].description,
-    avatar: user?.avatar
+    avatar: assetPath(user?.avatar)
   }
 })
 

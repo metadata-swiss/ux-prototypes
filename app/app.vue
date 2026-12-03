@@ -14,8 +14,8 @@ useHead({
   ],
   link: [
     // metadata.swiss logo (decision E14); the .ico is the fallback for older browsers
-    { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-    { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }
+    { rel: 'icon', type: 'image/svg+xml', href: assetPath('/favicon.svg') },
+    { rel: 'icon', href: assetPath('/favicon.ico'), sizes: '48x48' }
   ],
   htmlAttrs: {
     lang: 'en'
@@ -30,7 +30,7 @@ useSeoMeta({
   description: 'UX prototype for metadata.swiss with fictional data.',
   ogSiteName: 'metadata.swiss',
   ogType: 'website',
-  ogImage: `${origin}/og-image.png`,
+  ogImage: `${origin}${assetPath('/og-image.png')}`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
   ogImageAlt: 'metadata.swiss – Find and understand data from the Swiss administration',

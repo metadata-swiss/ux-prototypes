@@ -55,7 +55,7 @@ const brokenFavourites = computed(() => isMounted.value
     <template #body>
       <div class="flex flex-col gap-6">
         <div class="flex flex-wrap items-center gap-4">
-          <UAvatar :src="user?.avatar" :alt="firstName" size="xl" />
+          <UAvatar :src="assetPath(user?.avatar)" :alt="firstName" size="xl" />
           <div>
             <h1 class="text-xl font-semibold text-highlighted">
               Welcome back{{ firstName ? `, ${firstName}` : '' }}

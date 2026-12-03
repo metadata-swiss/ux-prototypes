@@ -22,7 +22,7 @@ const items = computed<PersonaListItem[][]>(() => Object.entries(personaGroups).
       label: persona.name,
       description: `${persona.id} · ${persona.role}`,
       avatar: persona.avatar.src
-        ? { src: persona.avatar.src, alt: '' }
+        ? { src: assetPath(persona.avatar.src), alt: '' }
         : { icon: persona.avatar.icon, alt: '' }
     }))
 ]))

@@ -61,7 +61,7 @@ async function openPrototype() {
     <!-- Identity -->
     <header class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <UAvatar
-        :src="persona.avatar.src"
+        :src="assetPath(persona.avatar.src)"
         :icon="persona.avatar.icon"
         :alt="persona.avatar.alt"
         size="3xl"

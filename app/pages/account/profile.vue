@@ -71,7 +71,7 @@ function saved() {
           </template>
           <div class="flex flex-col gap-4">
             <div class="flex items-center gap-3">
-              <UAvatar :src="user?.avatar" :alt="user?.firstName" size="lg" />
+              <UAvatar :src="assetPath(user?.avatar)" :alt="user?.firstName" size="lg" />
               <div class="text-sm">
                 <p class="font-medium text-highlighted">
                   {{ user ? formatUserName(user) : '' }}

@@ -2,6 +2,8 @@
 
 Clickable prototypes for [metadata.swiss](https://www.bfs.admin.ch/bfs/de/home/dienstleistungen/ogd/portal/metadataswiss.html), the shared platform of opendata.swiss and I14Y. They make concepts tangible and are used for stakeholder feedback and user tests. **All data is fictional**, apart from records marked "Real record", which come from public snapshots of opendata.swiss and I14Y.
 
+**Try it online:** https://metadata-swiss.github.io/ux-prototypes/ (static version: no server, so feedback, favourites and the test evaluation are stored in the browser only).
+
 Built with [Nuxt 4](https://nuxt.com) and [Nuxt UI v4](https://ui.nuxt.com), based on the official [Nuxt UI dashboard template](https://github.com/nuxt-ui-templates/dashboard).
 
 ## Quick start
