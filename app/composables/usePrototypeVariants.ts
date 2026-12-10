@@ -72,7 +72,13 @@ export function describeVariants(variants: PrototypeVariants) {
 
 export function usePrototypeVariants() {
   const cookie = useCookie<PrototypeVariants>(VARIANTS_COOKIE, { default: () => ({ ...defaultVariants }), sameSite: 'lax' })
-  const variants = useState<PrototypeVariants>(VARIANTS_COOKIE, () => normalise(cookie.value))
+  const nuxtApp = useNuxtApp()
+  // Static build (GitHub Pages): the prerendered page has no state for the variants, so the browser would read the
+  // cookie before hydration and the page would keep the prerendered defaults. Start with the defaults while hydrating;
+  // syncFromCookie() (plugin variants-sync.client.ts) takes over the cookie once the page is mounted.
+  const variants = useState<PrototypeVariants>(VARIANTS_COOKIE, () => import.meta.client && nuxtApp.isHydrating
+    ? { ...defaultVariants }
+    : normalise(cookie.value))
 
   const isDefault = computed(() => describeVariants(variants.value) === describeVariants(defaultVariants))
 
