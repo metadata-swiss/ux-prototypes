@@ -34,7 +34,7 @@ defineProps<{
             <!-- Picture of the showcase (team review E21), otherwise a neutral sample picture -->
             <span class="flex aspect-[2/1] w-20 shrink-0 overflow-hidden rounded bg-muted sm:w-28">
               <img
-                :src="showcase.image?.src ?? SAMPLE_IMAGE"
+                :src="assetPath(showcase.image?.src ?? SAMPLE_IMAGE)"
                 alt=""
                 loading="lazy"
                 class="size-full object-cover"

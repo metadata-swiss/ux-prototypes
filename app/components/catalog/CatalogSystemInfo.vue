@@ -43,13 +43,13 @@ const contactName = computed(() => [publisher.value?.name, props.item.publisherN
         <div class="flex h-12 w-28 shrink-0 items-center justify-center overflow-hidden rounded-sm">
           <img
             v-if="publisher.logo"
-            :src="publisher.logo"
+            :src="assetPath(publisher.logo)"
             alt=""
             class="max-h-full max-w-full object-contain"
           >
           <img
             v-else
-            :src="SAMPLE_IMAGE"
+            :src="assetPath(SAMPLE_IMAGE)"
             alt=""
             class="size-full object-cover"
           >
@@ -71,7 +71,7 @@ const contactName = computed(() => [publisher.value?.name, props.item.publisherN
       </div>
       <div v-else-if="item.publisherName" class="flex items-start gap-3">
         <div class="h-12 w-28 shrink-0 overflow-hidden rounded-sm">
-          <img :src="SAMPLE_IMAGE" alt="" class="size-full object-cover">
+          <img :src="assetPath(SAMPLE_IMAGE)" alt="" class="size-full object-cover">
         </div>
         <div class="min-w-0">
           <p class="text-xs text-muted">

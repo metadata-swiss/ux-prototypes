@@ -156,7 +156,7 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
         <div class="order-1 flex flex-col gap-3 lg:order-2">
           <!-- Without a picture of its own: neutral sample picture (decorative) -->
           <img
-            :src="showcase.image?.src ?? SAMPLE_IMAGE"
+            :src="assetPath(showcase.image?.src ?? SAMPLE_IMAGE)"
             :alt="showcase.image?.alt ?? ''"
             class="aspect-[2/1] w-full rounded-md bg-muted object-cover shadow-md"
           >
@@ -180,7 +180,7 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
             <!-- Further pictures in the text; the hero shows only the cover picture (project owner, 9 December 2026) -->
             <figure v-for="picture in showcase.gallery" :key="picture.src" class="mt-2 flex flex-col gap-2">
               <img
-                :src="picture.src"
+                :src="assetPath(picture.src)"
                 :alt="picture.alt"
                 loading="lazy"
                 class="w-full rounded-md bg-muted shadow-md"
@@ -300,14 +300,14 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
             <!-- Native player: keyboard operable, no autoplay, no sound (WCAG 1.2.1: the caption describes the content) -->
             <figure class="flex flex-col gap-2">
               <video
-                :poster="showcase.video.poster"
+                :poster="assetPath(showcase.video.poster)"
                 controls
                 preload="none"
                 playsinline
                 class="aspect-video w-full rounded-md bg-inverted shadow-md"
                 :aria-label="`Demo video: ${showcase.title}`"
               >
-                <source :src="showcase.video.src" :type="showcase.video.type ?? 'video/mp4'">
+                <source :src="assetPath(showcase.video.src)" :type="showcase.video.type ?? 'video/mp4'">
               </video>
               <figcaption class="text-sm text-muted">
                 {{ showcase.video.caption }}

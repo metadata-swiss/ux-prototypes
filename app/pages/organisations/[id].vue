@@ -131,10 +131,10 @@ useSeoMeta({ title: organization.name, description: organization.description })
       <!-- Logo of the organisation (plain image: UAvatar would crop it to a circle); without one the neutral sample
            picture fills the box (project owner, 10 December 2026) -->
       <div v-if="organization.logo" class="flex h-24 w-48 shrink-0 items-center justify-center rounded-md bg-default p-2 shadow-sm ring ring-default">
-        <img :src="organization.logo" :alt="`Logo: ${organization.name}`" class="max-h-full max-w-full object-contain">
+        <img :src="assetPath(organization.logo)" :alt="`Logo: ${organization.name}`" class="max-h-full max-w-full object-contain">
       </div>
       <div v-else class="h-24 w-48 shrink-0 overflow-hidden rounded-md shadow-sm">
-        <img :src="SAMPLE_IMAGE" alt="" class="size-full object-cover">
+        <img :src="assetPath(SAMPLE_IMAGE)" alt="" class="size-full object-cover">
       </div>
       <div class="min-w-0 flex-1">
         <h1 class="text-2xl font-bold text-highlighted sm:text-3xl">

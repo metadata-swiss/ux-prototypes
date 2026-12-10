@@ -68,10 +68,14 @@ const access = computed(() => accessRights[item.value.accessRights])
 const { variants, setVariant } = usePrototypeVariants()
 // Research variant "table of contents right or left" (team review, 9 December 2026). ?toc=left or ?toc=right sets it
 // directly, so that both versions can be compared with a link; the choice is kept like the other variants.
-const tocQuery = route.query.toc
-if (tocQuery === 'left' || tocQuery === 'right') {
-  setVariant('tocPosition', tocQuery)
-}
+// After mounting: the static build (GitHub Pages) prerenders the page with the default, and a change before
+// hydration would not reach the page.
+onMounted(() => {
+  const tocQuery = route.query.toc
+  if (tocQuery === 'left' || tocQuery === 'right') {
+    setVariant('tocPosition', tocQuery)
+  }
+})
 const tocLeft = computed(() => variants.value.tocPosition === 'left')
 
 // Metadata quality as a traffic-light badge in the hero (project owner, 10 December 2026: recommendation instead of the box

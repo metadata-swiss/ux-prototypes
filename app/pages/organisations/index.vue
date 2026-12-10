@@ -179,13 +179,13 @@ const totalEntries = computed(() => databaseStats.value?.total
             <div class="flex h-12 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm">
               <img
                 v-if="org.logo"
-                :src="org.logo"
+                :src="assetPath(org.logo)"
                 alt=""
                 class="max-h-full max-w-full object-contain"
               >
               <img
                 v-else
-                :src="SAMPLE_IMAGE"
+                :src="assetPath(SAMPLE_IMAGE)"
                 alt=""
                 class="size-full object-cover"
               >

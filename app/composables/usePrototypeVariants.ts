@@ -86,5 +86,16 @@ export function usePrototypeVariants() {
     cookie.value = variants.value
   }
 
-  return { variants, isDefault, setVariant, resetVariants }
+  /**
+   * Takes over the variants stored in the cookie. Needed in the static build (GitHub Pages): its pages are prerendered
+   * with the defaults, so after loading a page the state must follow the cookie (plugin variants-sync.client.ts).
+   */
+  function syncFromCookie() {
+    const stored = normalise(cookie.value)
+    if (describeVariants(stored) !== describeVariants(variants.value)) {
+      variants.value = stored
+    }
+  }
+
+  return { variants, isDefault, setVariant, resetVariants, syncFromCookie }
 }

@@ -27,7 +27,7 @@ const type = computed(() => showcaseContentTypes[props.showcase.contentType])
       <!-- Picture of the showcase (team review E21); without one a neutral sample picture keeps the cards aligned -->
       <div v-if="!noImage" class="mb-4 aspect-[2/1] w-full overflow-hidden rounded-md bg-muted">
         <img
-          :src="showcase.image?.src ?? SAMPLE_IMAGE"
+          :src="assetPath(showcase.image?.src ?? SAMPLE_IMAGE)"
           alt=""
           loading="lazy"
           class="size-full object-cover"
