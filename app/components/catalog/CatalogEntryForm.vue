@@ -248,11 +248,11 @@ defineExpose({ step })
           {{ steps[0]!.title }}
         </h2>
         <template v-if="showsStep(0)">
-          <UFormField label="Title" required hint="At least 10 characters">
+          <UFormField label="Title" required description="At least 10 characters.">
             <UInput v-model="form.title" placeholder="e.g. Public car parks and occupancy" class="w-full" />
           </UFormField>
 
-          <UFormField label="Description" required hint="At least 80 characters">
+          <UFormField label="Description" required description="At least 80 characters.">
             <UTextarea
               v-model="form.description"
               :rows="4"
@@ -265,7 +265,7 @@ defineExpose({ step })
             <USelect v-model="form.publisherId" :items="organizationOptions" class="w-full" />
           </UFormField>
 
-          <UFormField label="Themes" required hint="Choose at least one">
+          <UFormField label="Themes" required description="Choose at least one.">
             <USelectMenu
               v-model="form.themeIds"
               :items="themeOptions"
@@ -276,13 +276,13 @@ defineExpose({ step })
             />
           </UFormField>
 
-          <UFormField label="Keywords" hint="Press Enter to add a keyword">
+          <UFormField label="Keywords" description="Press Enter to add a keyword.">
             <UInputTags v-model="form.keywords" placeholder="Add a keyword" class="w-full" />
           </UFormField>
 
           <UFormField
-            label="Languages of the metadata"
-            :hint="isFederal ? 'Federal entries need at least two official languages' : 'Optional'"
+            :label="isFederal ? 'Languages of the metadata' : 'Languages of the metadata (optional)'"
+            :description="isFederal ? 'Federal entries need at least two official languages.' : undefined"
           >
             <USelectMenu
               v-model="form.languages"
@@ -303,10 +303,10 @@ defineExpose({ step })
             <p class="font-bold text-highlighted">
               In {{ languageLabels[code].label }}
             </p>
-            <UFormField :label="`Title (${languageLabels[code].label})`" hint="Optional">
+            <UFormField :label="`Title (${languageLabels[code].label}, optional)`">
               <UInput v-model="form.translations[code]!.title" :lang="code" class="w-full" />
             </UFormField>
-            <UFormField :label="`Description (${languageLabels[code].label})`" hint="Optional">
+            <UFormField :label="`Description (${languageLabels[code].label}, optional)`">
               <UTextarea
                 v-model="form.translations[code]!.description"
                 :lang="code"
@@ -382,12 +382,12 @@ defineExpose({ step })
           {{ steps[2]!.title }}
         </h2>
         <template v-if="showsStep(2)">
-          <UFormField label="Download title" hint="e.g. Occupancy">
-            <UInput v-model="form.distributionTitle" placeholder="Title of the file" class="w-full" />
+          <UFormField label="Download title">
+            <UInput v-model="form.distributionTitle" placeholder="e.g. Occupancy" class="w-full" />
           </UFormField>
 
           <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
-            <UFormField label="Download address" hint="https://…">
+            <UFormField label="Download address">
               <UInput v-model="form.distributionUrl" placeholder="https://data.example.ch/file.csv" class="w-full" />
             </UFormField>
             <UFormField label="Format">

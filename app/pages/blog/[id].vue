@@ -18,7 +18,7 @@ const relatedItems = computed(() => post.itemIds
 
 const breadcrumb = computed<BreadcrumbItem[]>(() => [
   { label: 'Blog', icon: 'i-lucide-newspaper', to: '/blog' },
-  { label: post.title.length > 40 ? `${post.title.slice(0, 40)}…` : post.title }
+  { label: post.title }
 ])
 
 useSeoMeta({ title: post.title, description: post.summary })

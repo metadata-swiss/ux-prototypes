@@ -45,7 +45,6 @@ const headerLinks = computed(() => channel.value?.url
     :title="channel.title"
     :description="channel.description"
     :icon="resourceIcons.channel"
-    kind="Channel"
     back-anchor="data-access"
     :links="headerLinks"
   >

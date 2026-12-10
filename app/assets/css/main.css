@@ -91,6 +91,12 @@ textarea:focus-visible,
   outline-color: var(--color-focus-on-dark) !important;
 }
 
+/* Options and menu items get the focus when the mouse moves over them: no ring while the pointer is used, only the
+   background changes (app/plugins/input-modality.client.ts, project owner 10 December 2026) */
+html[data-input="pointer"] :is([role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):focus-visible {
+  outline: none !important;
+}
+
 /* Contrast fixes for WCAG 2.1 AA (NFR-02). Nuxt UI uses the 500 step for text on a 10 % tint of
    the same colour, which only reaches 3.3:1 for most hues. The 500/600 steps are therefore shifted
    one or two steps darker. */

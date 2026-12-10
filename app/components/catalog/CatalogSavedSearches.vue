@@ -120,7 +120,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
   >
     <template #body>
       <div class="flex flex-col gap-4">
-        <UFormField label="Name" hint="Shown in the list">
+        <UFormField label="Name">
           <UInput
             v-model="label"
             class="w-full"

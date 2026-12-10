@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { stopWords, synonymGroups } from '../../app/data/synonyms'
 import { interpretQuery } from '../../app/utils/semantic'
 import { formatFilterValues, normalizeFormat, normalizeSpatial, spatialFilterValues } from '../../app/utils/catalogue-facets'
+import { qualityRatings } from '../../app/data/vocabularies'
 
 export interface SearchParams {
   q?: string
@@ -19,6 +20,8 @@ export interface SearchParams {
   status?: string[]
   /** Kind of code list / standard (concept kind) */
   kind?: string[]
+  /** Metadata quality level: good, fair, poor (qualityRatings) */
+  quality?: string[]
   from?: number
   to?: number
   sort?: 'relevance' | 'popular' | 'updated' | 'title'
@@ -86,6 +89,7 @@ export interface FacetCounts {
   space: FacetValue[]
   status: FacetValue[]
   kind: FacetValue[]
+  quality: FacetValue[]
 }
 
 export interface SearchResult {
@@ -181,6 +185,16 @@ type SqlValue = string | number | null
 
 const ACCESS_EXPRESSION = '(CASE WHEN i.is_open_data = 1 THEN \'open\' ELSE i.access_rights END)'
 
+/**
+ * Resource type of an entry (team review, 9 December 2026): data models and mapping tables are concepts of kind
+ * 'datastructure' and 'mapping', but resource types of their own. Same rule as getResourceType() in
+ * app/utils/resourceType.ts.
+ */
+const RESOURCE_TYPE_EXPRESSION = '(CASE WHEN i.type = \'concept\' AND i.concept_kind = \'datastructure\' THEN \'model\' WHEN i.type = \'concept\' AND i.concept_kind = \'mapping\' THEN \'mappingtable\' ELSE i.type END)'
+
+/** Quality level of an entry from its score, with the thresholds of qualityRatings (app/data/vocabularies.ts) */
+const QUALITY_EXPRESSION = `(CASE ${qualityRatings.map(rating => `WHEN i.quality_score >= ${rating.min} THEN '${rating.value}'`).join(' ')} ELSE 'poor' END)`
+
 function buildFilters(params: SearchParams, skip?: string) {
   const clauses: string[] = ['i.publication_status = \'published\'']
   const values: SqlValue[] = []
@@ -195,14 +209,15 @@ function buildFilters(params: SearchParams, skip?: string) {
   }
 
   const listFilters: [string, string[] | undefined, string][] = [
-    ['type', params.type, 'i.type'],
+    ['type', params.type, RESOURCE_TYPE_EXPRESSION],
     ['access', params.access, ACCESS_EXPRESSION],
     ['theme', params.theme, 'i.theme_ids'],
     ['org', params.org, 'i.publisher_id'],
     ['level', params.level, 'o.level'],
     ['space', params.space, 'i.spatial'],
     ['status', params.status, 'i.registration_status'],
-    ['kind', params.kind, 'i.concept_kind']
+    ['kind', params.kind, 'i.concept_kind'],
+    ['quality', params.quality, QUALITY_EXPRESSION]
   ]
 
   for (const [key, list, column] of listFilters) {
@@ -415,7 +430,7 @@ export function searchCatalogue(db: DatabaseSync, params: SearchParams): SearchR
     pageSize,
     rows: rows.map(mapRow),
     facets: {
-      type: facet('i.type', 'type'),
+      type: facet(RESOURCE_TYPE_EXPRESSION, 'type'),
       access: facet(ACCESS_EXPRESSION, 'access'),
       theme: themeFacet('theme'),
       org: facet('i.publisher_id', 'org'),
@@ -423,13 +438,14 @@ export function searchCatalogue(db: DatabaseSync, params: SearchParams): SearchR
       format: formatFacet('format'),
       space: spaceFacet('space'),
       status: facet('i.registration_status', 'status'),
-      kind: facet('i.concept_kind', 'kind')
+      kind: facet('i.concept_kind', 'kind'),
+      quality: facet(QUALITY_EXPRESSION, 'quality')
     },
     // Values that occur for the search text and the view, ignoring the facet filters. The client
     // uses them as the option list, so that options without results stay visible as disabled
     // instead of disappearing when another filter is selected.
     options: {
-      type: facet('i.type', 'all'),
+      type: facet(RESOURCE_TYPE_EXPRESSION, 'all'),
       access: facet(ACCESS_EXPRESSION, 'all'),
       theme: themeFacet('all'),
       org: facet('i.publisher_id', 'all'),
@@ -437,7 +453,8 @@ export function searchCatalogue(db: DatabaseSync, params: SearchParams): SearchR
       format: formatFacet('all'),
       space: spaceFacet('all'),
       status: facet('i.registration_status', 'all'),
-      kind: facet('i.concept_kind', 'all')
+      kind: facet('i.concept_kind', 'all'),
+      quality: facet(QUALITY_EXPRESSION, 'all')
     },
     fromDatabase: true
   }
@@ -497,14 +514,14 @@ export function catalogueStats(db: DatabaseSync, { openOnly = false }: { openOnl
   const where = `i.publication_status = 'published'${openOnly ? ' AND i.is_open_data = 1' : ''}`
 
   const byType = db.prepare(`
-    SELECT i.type AS value, COUNT(*) AS count FROM items i WHERE ${where} GROUP BY i.type ORDER BY count DESC
+    SELECT ${RESOURCE_TYPE_EXPRESSION} AS value, COUNT(*) AS count FROM items i WHERE ${where} GROUP BY value ORDER BY count DESC
   `).all() as { value: string, count: number }[]
 
   const openDataByType = db.prepare(`
-    SELECT i.type AS value, COUNT(*) AS count
+    SELECT ${RESOURCE_TYPE_EXPRESSION} AS value, COUNT(*) AS count
     FROM items i
     WHERE i.publication_status = 'published' AND i.is_open_data = 1
-    GROUP BY i.type ORDER BY count DESC
+    GROUP BY value ORDER BY count DESC
   `).all() as { value: string, count: number }[]
 
   const byTheme = db.prepare(`

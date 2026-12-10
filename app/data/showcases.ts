@@ -1,8 +1,95 @@
 // Showcases: applications, visualisations and stories built with catalogue data (opendata.swiss).
-// Fictional demo data, see context/DOMAIN.md.
+// Fictional demo data, see context/DOMAIN.md – except "Weg der Vielfalt", a real showcase of opendata.swiss
+// (record weg-der-vielfalt-stadt-sg, texts translated from the record; views, favourites and comments are fictional).
+// Its picture is the one of the record; the demo video is a screen recording of the real StoryMap (team review E21).
 import type { Showcase } from '~/types/catalog'
 
 export const showcases: Showcase[] = [
+  {
+    id: 'sc-weg-der-vielfalt',
+    title: 'Weg der Vielfalt',
+    subtitle: 'A digital city walk to 86 places in St. Gallen that tell of diversity, discrimination and commitment.',
+    url: 'https://wegdervielfalt.ch',
+    contentType: 'visualisation',
+    itemIds: ['odsn-weg-der-vielfalt-stadt-st-gallen'],
+    themeIds: ['population', 'culture', 'education'],
+    keywords: ['history', 'society', 'City of St. Gallen', 'city walk', 'map'],
+    authorName: 'City of St. Gallen',
+    authorType: 'organisation',
+    organizationId: 'city-st-gallen',
+    published: '2025-07-10',
+    status: 'published',
+    views: 847,
+    favourites: 63,
+    featured: true,
+    image: {
+      src: '/showcases/weg-der-vielfalt.jpg',
+      alt: 'Title picture of the showcase “Weg der Vielfalt” of the City of St. Gallen'
+    },
+    gallery: [
+      {
+        src: '/showcases/weg-der-vielfalt-map.jpg',
+        alt: 'Interactive map of St. Gallen with numbered places and a list of the places next to it',
+        caption: 'The interactive map with the 86 places and their stories.'
+      }
+    ],
+    video: {
+      src: '/showcases/weg-der-vielfalt-demo.webm',
+      type: 'video/webm',
+      poster: '/showcases/weg-der-vielfalt-video-poster.jpg',
+      caption: 'Screen recording of the StoryMap: title page, map and the story of one place (no sound).'
+    },
+    description: [
+      'The “Weg der Vielfalt” (path of diversity) leads to 86 places in St. Gallen that bear witness to justice and commitment, but also to discrimination and colonialism. It makes little-known places of remembrance visible and explains their history.',
+      'The path is a participatory project: the city developed it over two years together with the population, associations and experts.'
+    ],
+    useCases: [
+      {
+        group: 'Education and culture',
+        items: [
+          { title: 'Educational visits', text: 'Schools and teachers use the path for lessons on history, democracy and human rights on site.' },
+          { title: 'Cultural tourism', text: 'Visitors and residents explore the city on their own and discover places they did not know.' }
+        ]
+      },
+      {
+        group: 'Urban and sociological research',
+        items: [
+          { title: 'Analysis of urban memory', text: 'Researchers study how a city remembers – and which stories were missing so far.' },
+          { title: 'Participatory studies', text: 'The project shows how a city can write its history together with the population.' }
+        ]
+      }
+    ],
+    technology: [
+      'Interactive map (StoryMap) that works in a mobile browser and on a computer; on a smartphone it uses geolocation to show the nearest places.',
+      'The data of the places (without pictures) is open data on the open data platform of the City of St. Gallen and on opendata.swiss.'
+    ],
+    topics: [
+      'Migration and asylum',
+      'Racism and anti-Semitism',
+      'Colonialism',
+      'Women’s history',
+      'Queer history',
+      'Memory of engagement',
+      'Discrimination and social justice',
+      'Solidarity and coexistence'
+    ],
+    access: [
+      'Free and open access, no registration. The content is updated continuously.',
+      'The texts were checked by external experts. The data may be reused under the licence CC BY 4.0 (name the source).'
+    ],
+    tips: [
+      'Use a smartphone with geolocation switched on: the map then shows the places near you.',
+      'Suggestions for new places can be sent to the city; an expert committee reviews them.'
+    ],
+    source: {
+      label: 'Showcase on opendata.swiss',
+      url: 'https://opendata.swiss/en/showcase/weg-der-vielfalt-stadt-sg'
+    },
+    comments: [
+      { authorName: 'Christina', date: '2025-08-21', text: 'We walked part of the path with my daughter’s school class. The map worked well on the phones.', reply: 'Thank you! We are glad that schools use the path.' },
+      { authorName: 'Hannes', date: '2025-09-30', text: 'Is the list of places also available as GeoJSON? I would like to combine it with other maps.' }
+    ]
+  },
   {
     id: 'sc-charging-map',
     title: 'Charging map for electric cars',
@@ -129,7 +216,6 @@ export const showcases: Showcase[] = [
     status: 'published',
     views: 3390,
     favourites: 97,
-    featured: true,
     description: [
       'The app combines the latest measurements of the National Air Pollution Monitoring Network with the weather forecast and gives a simple recommendation for outdoor sport.',
       'Data and technology: measurement values and weather stations are loaded once per hour. The app is a progressive web app and works offline with the last values.'

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { ContentLanguage } from '~/composables/useContentLanguage'
 import type { BreadcrumbItem, ButtonProps } from '@nuxt/ui'
-import { accessRights, itemTypes, languages as languageLabels, licenses, publicationStatuses, signals } from '~/data/vocabularies'
-import { COMPARE_LIMIT } from '~/composables/useCompare'
+import { accessRights, resourceTypes, languages as languageLabels, publicationStatuses, QUALITY_MAX, signals } from '~/data/vocabularies'
 
 // Prototype B · Detail pages (see context/APPROACH.md, phase 3)
-// Step 1: breadcrumb, header, "Can I use this data?", key facts, downloads with link status (FR-06, FR-11)
+// Step 1: breadcrumb, header, "Can I use this data?" (since 9 December 2026 the section "Data usage"), key facts, downloads with link status (FR-06, FR-11)
 // Step 2: preview as a table with column descriptions, shown before the downloads (FR-07)
 // Step 3: relationships and explanations of technical terms (FR-08, FR-12)
 // Step 4: content per type – API, code list, public service, access request, superseded notice (FR-09, FR-10)
@@ -18,7 +17,7 @@ definePageMeta({ layout: 'portal' })
 
 const route = useRoute()
 const router = useRouter()
-const { getItem, getOrganization, getRelations, getAccessGroup, getSeries, getSeriesItems, getTypeLabel, getTypeIcon } = useCatalog()
+const { getItem, getOrganization, getRelations, getLinkedDataModels, getAccessGroup, getSeries, getSeriesItems, getTypeLabel, getTypeIcon, getQualityRating } = useCatalog()
 const { isOpenDataView, setView } = useCatalogueView()
 
 // Curated mock entries come from app/data/; entries imported from opendata.swiss come from the
@@ -60,12 +59,28 @@ if (isUnpublished.value && !isOwnUnpublished.value) {
   throw createError({ statusCode: 404, statusMessage: 'Entry not found' })
 }
 
-const type = computed(() => itemTypes[item.value.type])
+// Resource type: data models and mapping tables lead to their own tab in the search (9 December 2026)
+const resourceType = computed(() => getResourceType(item.value))
+const type = computed(() => resourceTypes[resourceType.value])
 const typeLabel = computed(() => getTypeLabel(item.value))
 const publisher = computed(() => getOrganization(item.value.publisherId))
 const access = computed(() => accessRights[item.value.accessRights])
-const { variants } = usePrototypeVariants()
-const license = computed(() => item.value.license !== 'none' ? licenses[item.value.license] : undefined)
+const { variants, setVariant } = usePrototypeVariants()
+// Research variant "table of contents right or left" (team review, 9 December 2026). ?toc=left or ?toc=right sets it
+// directly, so that both versions can be compared with a link; the choice is kept like the other variants.
+const tocQuery = route.query.toc
+if (tocQuery === 'left' || tocQuery === 'right') {
+  setVariant('tocPosition', tocQuery)
+}
+const tocLeft = computed(() => variants.value.tocPosition === 'left')
+
+// Metadata quality as a traffic-light badge in the hero (project owner, 10 December 2026: recommendation instead of the box
+// "About this entry" in the right column). Follows the research variant "quality": hidden shows nothing, level only the
+// level, points also the percentage. The details are in "Data usage".
+const qualityRating = computed(() => getQualityRating(item.value.qualityScore))
+const qualityBadgeLabel = computed(() => variants.value.quality === 'points'
+  ? `Metadata quality: ${qualityRating.value.label} · ${Math.round(item.value.qualityScore / QUALITY_MAX * 100)} %`
+  : `Metadata quality: ${qualityRating.value.label}`)
 const languagesText = computed(() => item.value.languages.map(code => languageLabels[code].label).join(', '))
 
 // Multilingual metadata (FR-29): entries of bilingual publishers carry their title and description in German and
@@ -96,31 +111,6 @@ useHead({
 
 const toast = useToast()
 const { copy, copied } = useClipboard({ copiedDuring: 2000 })
-const { has: isComparing, toggle: toggleCompare, count: compareCount } = useCompare()
-
-function compare() {
-  const added = toggleCompare(item.value.id)
-  if (!added) {
-    toast.add({
-      title: 'Comparison is full',
-      description: `You can compare up to ${COMPARE_LIMIT} entries. Remove one on the comparison page.`,
-      icon: 'i-lucide-columns-3',
-      color: 'warning',
-      actions: [{ label: 'Open comparison', to: '/compare' }]
-    })
-    return
-  }
-  toast.add({
-    title: isComparing(item.value.id) ? 'Added to the comparison' : 'Removed from the comparison',
-    description: isComparing(item.value.id)
-      ? `${compareCount.value} of ${COMPARE_LIMIT} entries selected.`
-      : undefined,
-    icon: 'i-lucide-columns-3',
-    color: 'success',
-    actions: isComparing(item.value.id) ? [{ label: 'Compare', to: '/compare' }] : undefined
-  })
-}
-
 async function share() {
   // Native share sheet on touch devices (phones, tablets), otherwise copy the link
   if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
@@ -170,10 +160,8 @@ const isEditing = inlineEditing.editing
 
 // Data structure section (CatalogDataStructure): same rule as in the component – the entry's own structure (real
 // I14Y datasets) or a linked data structure
-const hasDataStructure = computed(() => item.value.type !== 'concept' && (Boolean(item.value.structure?.length) || [
-  ...(item.value.conformsTo ?? []).map(id => getItem(id)),
-  ...getRelations(item.value).filter(relation => relation.type === 'usesConcept').map(relation => relation.item)
-].some(entry => entry?.conceptKind === 'datastructure' && Boolean(entry.structure?.length))))
+const hasDataStructure = computed(() => item.value.type !== 'concept'
+  && (Boolean(item.value.structure?.length) || getLinkedDataModels(item.value).length > 0))
 
 // Governance block (CatalogGovernance): data providers and platform administrators only, same rule as there
 const hasGovernance = computed(() => canPublish.value && Boolean(
@@ -189,7 +177,7 @@ const hasGovernance = computed(() => canPublish.value && Boolean(
 // "On this page": anchors to the sections that this entry actually has
 const sections = computed(() => [
   { id: 'data-access', label: item.value.type === 'dataservice' ? 'Use the API' : item.value.type === 'publicservice' ? 'Online service' : needsAccessRequest.value ? 'Access' : 'Data access', show: true },
-  { id: 'preview', label: 'Preview', show: item.value.type === 'dataset' && item.value.distributions.length > 0 },
+  { id: 'data-usage', label: 'Data usage', show: true },
   { id: 'structure', label: 'Data structure', show: hasDataStructure.value },
   { id: 'content', label: ({ datastructure: 'Structure', mapping: 'Mapping', dataelement: 'Definition' } as Record<string, string>)[item.value.conceptKind ?? ''] ?? 'Codes', show: item.value.type === 'concept' },
   { id: 'details', label: 'Details', show: true },
@@ -197,19 +185,11 @@ const sections = computed(() => [
   { id: 'relations', label: 'Relationships', show: getRelations(item.value).length > 0 || Boolean(item.value.externalLinks?.length) },
   { id: 'showcases', label: 'Showcases', show: itemShowcases.value.length > 0 },
   { id: 'questions', label: 'Questions', show: true },
-  { id: 'system', label: 'About this entry', show: true },
   { id: 'governance', label: 'Governance', show: hasGovernance.value },
   { id: 'export', label: 'Export metadata', show: true }
 ].filter(section => section.show))
 
 const headerLinks = computed<ButtonProps[]>(() => [
-  {
-    label: isMounted.value && isComparing(item.value.id) ? 'Comparing' : 'Compare',
-    icon: 'i-lucide-columns-3',
-    color: isMounted.value && isComparing(item.value.id) ? 'primary' : 'neutral',
-    variant: isMounted.value && isComparing(item.value.id) ? 'soft' : 'outline',
-    onClick: compare
-  },
   { label: 'Share', icon: 'i-lucide-share-2', color: 'neutral', variant: 'outline', onClick: share },
   ...(canEdit.value && !isEditing.value
     ? [{ label: 'Edit', icon: 'i-lucide-pencil', color: 'neutral' as const, variant: 'outline' as const, onClick: inlineEditing.start }]
@@ -218,8 +198,9 @@ const headerLinks = computed<ButtonProps[]>(() => [
 
 const breadcrumb = computed<BreadcrumbItem[]>(() => [
   { label: 'Search', icon: 'i-lucide-search', to: searchLink.value },
-  { label: type.value.labelPlural ?? type.value.label, icon: type.value.icon, to: `/search?type=${item.value.type}` },
-  { label: shownText.value.title.length > 40 ? `${shownText.value.title.slice(0, 40)}…` : shownText.value.title, icon: getTypeIcon(item.value) }
+  { label: type.value.labelPlural ?? type.value.label, icon: type.value.icon, to: `/search?type=${resourceType.value}` },
+  // Full title: the breadcrumb is only shown on large screens and cuts the title with CSS only when it does not fit
+  { label: shownText.value.title, icon: getTypeIcon(item.value) }
 ])
 </script>
 
@@ -263,8 +244,18 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
         <UPageHeader
           :title="shownText.title"
           :ui="{ root: 'pt-4 border-none', title: 'text-3xl lg:text-4xl xl:text-5xl font-bold', description: 'text-lg xl:text-xl text-toned' }"
-          :links="headerLinks"
         >
+          <!-- Share and Edit, then subscribe and favourite (moved here from "Can I use this data?", 9 December 2026) -->
+          <template #links>
+            <UButton
+              v-for="link in headerLinks"
+              :key="link.label"
+              color="neutral"
+              variant="outline"
+              v-bind="link"
+            />
+            <CatalogFollowButtons :item="item" />
+          </template>
           <template #headline>
             <span class="inline-flex items-center gap-1">
               <UIcon :name="getTypeIcon(item)" class="size-4 shrink-0" />
@@ -359,14 +350,25 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
                 {{ item.isOpenData ? signals.openData.description : access.description }}
               </span>
             </span>
-            <span v-if="license" class="flex items-center gap-1">
-              <UIcon :name="license.icon!" class="size-4 shrink-0" />
-              {{ license.label }}
-            </span>
+            <!-- Terms of use as icons (team review, 9 December 2026), explained in "Data usage" -->
+            <CatalogLicenseIcons v-if="item.license !== 'none'" :license="item.license" />
             <span class="flex items-center gap-1">
               <UIcon :name="signals.updated.icon" class="size-4 shrink-0" />
               {{ signals.updated.label }} {{ formatDate(item.modified) }}
             </span>
+            <ULink
+              v-if="variants.quality !== 'hidden'"
+              to="#data-usage"
+              :aria-label="`${qualityBadgeLabel}. Details in Data usage`"
+              class="rounded-full"
+            >
+              <UBadge
+                :label="qualityBadgeLabel"
+                :icon="qualityRating.icon"
+                :color="qualityRating.color"
+                variant="subtle"
+              />
+            </ULink>
             <ULink
               v-if="itemSeries"
               :to="`/series/${itemSeries.id}`"
@@ -389,8 +391,7 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
                 :key="code"
                 :label="languageLabels[code].label"
                 :aria-pressed="shownText.lang === code"
-                :color="shownText.lang === code ? 'primary' : 'neutral'"
-                :variant="shownText.lang === code ? 'soft' : 'outline'"
+                v-bind="toggleButtonProps(shownText.lang === code)"
                 @click="setLanguage(code)"
               />
             </UFieldGroup>
@@ -427,27 +428,37 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
     />
 
     <div class="mt-10 flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-10">
-      <!-- Right column: the table of contents, which sticks while scrolling, and "Can I use this data?". On small
-           screens both come before the content. -->
-      <aside class="order-1 flex flex-col gap-8 self-stretch lg:order-none lg:col-start-3" aria-label="Use and contents">
-        <!-- The table of contents comes first and both boxes stick together while scrolling (decisions of the project
-             owner, 20 November 2026). If both are taller than the window, the group scrolls on its own. -->
+      <!-- Right column (variant "left": left column): only the table of contents, which sticks while scrolling. On small
+           screens it comes before the content. "Can I use this data?" and "About this entry" became part of the section
+           "Data usage" (team review, 9 December 2026). -->
+      <aside
+        class="order-1 flex flex-col gap-8 self-stretch lg:order-none lg:row-start-1"
+        :class="tocLeft ? 'lg:col-start-1' : 'lg:col-start-3'"
+        aria-label="Contents"
+      >
+        <!-- If the table of contents is taller than the window, it scrolls on its own -->
         <div class="flex flex-col gap-8 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:p-1 lg:-m-1">
           <PageToc :sections="sections" />
-          <CatalogUsage :item="item" />
         </div>
       </aside>
 
       <!-- Reading column: data access first, then content and metadata (UX brief, E11) -->
-      <div class="order-2 flex min-w-0 flex-col gap-10 lg:order-none lg:col-span-2 lg:col-start-1 lg:row-start-1">
+      <div
+        class="order-2 flex min-w-0 flex-col gap-10 lg:order-none lg:col-span-2 lg:row-start-1"
+        :class="tocLeft ? 'lg:col-start-2' : 'lg:col-start-1'"
+      >
         <!-- 1. Data access (UX brief: in the hero area, before everything else) -->
         <CatalogApiAccess v-if="item.type === 'dataservice'" :item="item" />
         <CatalogPublicService v-else-if="item.type === 'publicservice'" :item="item" />
         <CatalogAccessRequest v-else-if="needsAccessRequest" :item="item" />
         <CatalogDownloads v-else :item="item" />
 
-        <!-- 2. Content -->
-        <CatalogPreview :item="item" />
+        <!-- Data usage: terms of use as conditions with icons, publisher and contact, quality and lifecycle
+             (team review, 9 December 2026) -->
+        <CatalogDataUsage :item="item" />
+
+        <!-- 2. Content. Team review, 9 December 2026: no preview on the entry any more (it is on the page of each
+             distribution), and the data structure is only a link to its sub-page -->
         <CatalogCodeList v-if="item.type === 'concept'" :item="item" />
         <CatalogDataStructure v-else :item="item" />
 
@@ -458,8 +469,7 @@ const breadcrumb = computed<BreadcrumbItem[]>(() => [
         <CatalogShowcases :showcases="itemShowcases" />
         <CatalogQuestions :item="item" />
 
-        <!-- 4. System information, governance and export (at the end of the reading column, in the table of contents) -->
-        <CatalogSystemInfo :item="item" />
+        <!-- 4. Governance and export at the end of the reading column -->
         <CatalogGovernance :item="item" />
         <CatalogExport :item="item" :permalink="permalink" />
       </div>

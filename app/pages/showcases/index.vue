@@ -81,7 +81,7 @@ function resetFilters() {
     <UPageHeader
       title="Showcases"
       description="Applications, visualisations and stories that show how data from metadata.swiss is reused."
-      :links="[{ label: 'Submit a showcase', icon: 'i-lucide-plus', to: '/showcases/submit', color: 'primary', variant: 'solid' }]"
+      :links="[{ label: 'Submit a showcase', icon: 'i-lucide-plus', to: '/showcases/submit', color: 'secondary', variant: 'solid' }]"
     >
       <template #headline>
         <span class="inline-flex items-center gap-0.5">
@@ -118,8 +118,7 @@ function resetFilters() {
       <div class="flex flex-wrap gap-2" role="group" aria-label="Type of content">
         <UButton
           label="All types"
-          :color="type === 'all' ? 'primary' : 'neutral'"
-          :variant="type === 'all' ? 'soft' : 'outline'"
+          v-bind="toggleButtonProps(type === 'all')"
           size="sm"
           :aria-pressed="type === 'all'"
           @click="type = 'all'"
@@ -129,8 +128,7 @@ function resetFilters() {
           :key="value"
           :label="entry.label"
           :icon="entry.icon"
-          :color="type === value ? 'primary' : 'neutral'"
-          :variant="type === value ? 'soft' : 'outline'"
+          v-bind="toggleButtonProps(type === value)"
           size="sm"
           :aria-pressed="type === value"
           @click="type = value"

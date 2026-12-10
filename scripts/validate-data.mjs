@@ -163,8 +163,15 @@ featuredDatasets.forEach(({ itemId }) => {
   else if (item.type !== 'dataset' || !item.isOpenData || item.publicationStatus !== 'published') fail(`featuredDatasets: "${itemId}" is not a published open dataset`)
 })
 
+// Real showcases may use real records of the opendata.swiss snapshot (ids "odsn-…", decision E9)
+const opendataSnapshotIds = new Set(existsSync(new URL('../server/data/opendata-import.json', import.meta.url))
+  ? JSON.parse(readFileSync(new URL('../server/data/opendata-import.json', import.meta.url), 'utf8')).records.map(record => record.id)
+  : [])
 showcases.forEach((showcase) => {
-  showcase.itemIds.forEach(id => !items.has(id) && fail(`showcases "${showcase.id}": unknown itemId "${id}"`))
+  showcase.itemIds.forEach(id => !items.has(id) && !opendataSnapshotIds.has(id) && fail(`showcases "${showcase.id}": unknown itemId "${id}"`))
+  const media = [showcase.image?.src, ...(showcase.gallery ?? []).map(entry => entry.src), showcase.video?.src, showcase.video?.poster].filter(Boolean)
+  media.forEach(src => src.startsWith('/') && !existsSync(new URL(`../public${src}`, import.meta.url)) && fail(`showcases "${showcase.id}": missing file public${src}`))
+  if (showcase.organizationId && !orgs.has(showcase.organizationId)) fail(`showcases "${showcase.id}": unknown organizationId "${showcase.organizationId}"`)
   showcase.themeIds.forEach(id => !themeMap.has(id) && fail(`showcases "${showcase.id}": unknown themeId "${id}"`))
   if (!isDate(showcase.published)) fail(`showcases "${showcase.id}": invalid date`)
 })

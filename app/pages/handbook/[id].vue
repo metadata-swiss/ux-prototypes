@@ -25,7 +25,7 @@ const next = computed(() => currentIndex.value >= 0 ? siblings.value[currentInde
 const breadcrumb = computed<BreadcrumbItem[]>(() => [
   { label: 'User manual', icon: 'i-lucide-book-open', to: '/handbook' },
   ...(section ? [{ label: section.label }] : []),
-  { label: article.title.length > 40 ? `${article.title.slice(0, 40)}…` : article.title }
+  { label: article.title }
 ])
 
 useSeoMeta({ title: article.title, description: article.summary })

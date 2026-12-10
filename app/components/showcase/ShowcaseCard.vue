@@ -7,6 +7,8 @@ const props = defineProps<{
   showcase: Showcase
   /** Rank in the "Popular" list */
   rank?: number
+  /** Hide the picture, e.g. in narrow side columns */
+  noImage?: boolean
 }>()
 
 const { getTheme } = useCatalog()
@@ -19,9 +21,18 @@ const type = computed(() => showcaseContentTypes[props.showcase.contentType])
     :description="showcase.subtitle"
     :to="`/showcases/${showcase.id}`"
     variant="outline"
-    :ui="{ description: 'line-clamp-2' }"
+    :ui="{ description: 'line-clamp-2', header: 'w-full' }"
   >
     <template #header>
+      <!-- Picture of the showcase (team review E21); without one a neutral sample picture keeps the cards aligned -->
+      <div v-if="!noImage" class="mb-4 aspect-[2/1] w-full overflow-hidden rounded-md bg-muted">
+        <img
+          :src="showcase.image?.src ?? SAMPLE_IMAGE"
+          alt=""
+          loading="lazy"
+          class="size-full object-cover"
+        >
+      </div>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <UBadge
           v-if="rank"

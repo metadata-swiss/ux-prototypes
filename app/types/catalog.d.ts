@@ -74,6 +74,11 @@ export interface Organization {
   parentId?: string
   /** Two-letter mark shown instead of a logo */
   initials?: string
+  /**
+   * Logo under /logos/organisations/ (team review, 9 December 2026: real logos as on I14Y, prototype only; copied
+   * once from the I14Y organisation records, the app never loads them from I14Y). Without a logo the initials are shown.
+   */
+  logo?: string
 }
 
 export interface Theme {
@@ -420,6 +425,31 @@ export interface Showcase {
   featured?: boolean
   /** Moderated comments with an optional reply of the author */
   comments?: { authorName: string, date: string, text: string, reply?: string }[]
+  /** Cover picture (path under public/ or URL), shown on cards, the home page and the detail page (team review E21) */
+  image?: ShowcaseMedia
+  /** Further pictures shown on the detail page */
+  gallery?: ShowcaseMedia[]
+  /** Demo video (local file under public/) with a cover picture */
+  video?: { src: string, poster: string, caption: string, type?: string }
+  /** Use cases in groups, like the showcase mockup ("Concrete use cases") */
+  useCases?: { group: string, items: { title: string, text: string }[] }[]
+  /** "Technology and data" as plain paragraphs */
+  technology?: string[]
+  /** Topics the showcase covers */
+  topics?: string[]
+  /** "Access and terms of use" as plain paragraphs */
+  access?: string[]
+  /** "Tips for use" as plain paragraphs */
+  tips?: string[]
+  /** Set for a real showcase taken from opendata.swiss: link to the original record (decision E9) */
+  source?: { label: string, url: string }
+}
+
+/** Picture of a showcase */
+export interface ShowcaseMedia {
+  src: string
+  alt: string
+  caption?: string
 }
 
 /** Blog post: news, background and announcements from the platform team (opendata.swiss / I14Y) */

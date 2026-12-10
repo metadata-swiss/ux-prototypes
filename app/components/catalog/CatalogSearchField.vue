@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Catalogue search field, used on the home page and on /search (prototype A).
-// The toggles "Whole catalogue" / "Open data only" below the field switch the catalogue view (cookie md-view), so
-// that users can choose open data before their first search. Since 30 November 2026 this is the only place to
+// The toggle "Open data only" below the field switches the catalogue view (cookie md-view), so that users can
+// choose open data before their first search. Team review, 9 December 2026: the whole catalogue is the default, so
+// it no longer has a button of its own; "Open data only" is a single green toggle (success = positive state). Since 30 November 2026 this is the only place to
 // switch the view (the switch in the header was removed); detail pages offer "Show the whole catalogue".
 // The switch "AI mode" next to them turns the semantic search on and off (useSearchMode, app/utils/semantic.ts).
 const model = defineModel<string>({ default: '' })
@@ -16,7 +17,7 @@ const emit = defineEmits<{
   clear: []
 }>()
 
-const { view, isOpenDataView, setView } = useCatalogueView()
+const { isOpenDataView, setView } = useCatalogueView()
 const { isAiMode } = useSearchMode()
 
 const placeholder = computed(() => {
@@ -26,12 +27,9 @@ const placeholder = computed(() => {
   return isOpenDataView.value ? 'Search open data …' : 'Search for datasets, APIs, code lists …'
 })
 
-const scopeOptions = [
-  { value: 'metadata', label: 'Whole catalogue', icon: undefined },
-  { value: 'opendata', label: 'Open data only', icon: 'i-lucide-lock-open' }
-] as const
-
-const scopeLabelId = useId()
+function toggleOpenData() {
+  setView(isOpenDataView.value ? 'metadata' : 'opendata')
+}
 
 function clear() {
   model.value = ''
@@ -72,24 +70,18 @@ function clear() {
       />
     </div>
 
-    <!-- Same pattern as the content type toggles on /showcases -->
     <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span :id="scopeLabelId" class="text-sm text-muted">Search in:</span>
-        <div class="flex flex-wrap gap-2" role="group" :aria-labelledby="scopeLabelId">
-          <UButton
-            v-for="option in scopeOptions"
-            :key="option.value"
-            :label="option.label"
-            :icon="option.icon"
-            :color="view === option.value ? 'primary' : 'neutral'"
-            :variant="view === option.value ? 'soft' : 'outline'"
-            size="sm"
-            :aria-pressed="view === option.value"
-            @click="setView(option.value)"
-          />
-        </div>
-      </div>
+      <!-- Filter chip: green outline when off, filled green with a check mark when on -->
+      <UButton
+        label="Open data only"
+        :icon="isOpenDataView ? 'i-lucide-check' : 'i-lucide-lock-open'"
+        color="success"
+        :variant="isOpenDataView ? 'solid' : 'outline'"
+        size="sm"
+        class="rounded-full"
+        :aria-pressed="isOpenDataView"
+        @click="toggleOpenData"
+      />
 
       <div class="flex items-center gap-1">
         <USwitch

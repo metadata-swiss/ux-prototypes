@@ -50,6 +50,9 @@ function items(key: FacetKey) {
     label: option.label,
     value: option.value,
     count: option.count,
+    // Only coloured icons are shown (quality levels: traffic-light colours, as on the entries)
+    icon: option.iconClass ? option.icon : undefined,
+    ui: option.iconClass ? { itemLeadingIcon: option.iconClass } : undefined,
     // Options without results for the other filters stay visible, disabled (FR-02)
     disabled: option.count === 0 && !props.filters[key].includes(option.value)
   }))

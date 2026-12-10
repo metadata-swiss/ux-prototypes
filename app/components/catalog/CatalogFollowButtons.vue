@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { CatalogItem } from '~/types/catalog'
-import { licenses, usageSummaries } from '~/data/vocabularies'
 
-// "Can I use this data?" – usability, terms of use and contact at a glance (prototype B, FR-03, FR-11)
+// Subscribe to changes and add to favourites, in the header of the detail page next to "Share" (team review,
+// 9 December 2026). Before, both were part of the box "Can I use this data?", which became the section "Data usage".
+// Permission matrix of the UX brief: favourites need an account; anonymous visitors subscribe by e-mail.
 const props = defineProps<{
   item: CatalogItem
 }>()
 
-const { getAccessGroup } = useCatalog()
 const { toggleSubscription, isSubscribed, toggleFavourite, isFavourite } = useFeedback()
 const { isSignedIn } = usePrototype()
 const route = useRoute()
@@ -74,111 +74,33 @@ function toggleSubscribe() {
     color: wasSubscribed ? 'neutral' : 'success'
   })
 }
-
-const summary = computed(() => usageSummaries[getAccessGroup(props.item)])
-const license = computed(() => props.item.license !== 'none' ? licenses[props.item.license] : undefined)
-
-const mailto = computed(() => `mailto:${props.item.contactPoint.email}?subject=${encodeURIComponent(`Question about: ${props.item.title}`)}`)
 </script>
 
 <template>
-  <UCard>
-    <template #header>
-      <h2 class="font-semibold text-highlighted">
-        Can I use this data?
-      </h2>
-    </template>
-
-    <div class="flex flex-col gap-4 text-sm">
-      <div class="flex gap-3">
-        <UIcon
-          :name="summary.icon!"
-          class="mt-0.5 size-5 shrink-0"
-          :class="{
-            'text-success': summary.color === 'success',
-            'text-warning': summary.color === 'warning',
-            'text-muted': summary.color === 'neutral'
-          }"
-        />
-        <div>
-          <p class="font-medium text-highlighted">
-            {{ summary.label }}
-          </p>
-          <p class="text-muted">
-            {{ summary.description }}
-          </p>
-        </div>
-      </div>
-
-      <div v-if="license">
-        <p class="flex items-center gap-0.5 font-medium text-toned">
-          Terms of use
-          <CatalogTermHelp term="terms-of-use" />
-        </p>
-        <p class="flex items-start gap-1.5 text-muted">
-          <UIcon :name="license.icon!" class="mt-0.5 size-4 shrink-0" />
-          {{ license.label }}
-        </p>
-      </div>
-
-      <!-- APIs show their access conditions in "Use the API" -->
-      <div v-if="item.accessNote && item.type !== 'dataservice'">
-        <p class="font-medium text-toned">
-          Access
-        </p>
-        <p class="text-muted">
-          {{ item.accessNote }}
-        </p>
-      </div>
-
-      <USeparator />
-
-      <div>
-        <p class="font-medium text-toned">
-          Contact
-        </p>
-        <p class="text-muted">
-          {{ item.contactPoint.name }}
-        </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <UButton
-            :to="mailto"
-            external
-            label="Write to the publisher"
-            icon="i-lucide-mail"
-            color="neutral"
-            variant="outline"
-            size="sm"
-          />
-          <UButton
-            :label="subscribed ? 'Subscribed' : 'Subscribe to changes'"
-            :icon="subscribed ? 'i-lucide-bell-ring' : 'i-lucide-bell'"
-            :color="subscribed ? 'primary' : 'neutral'"
-            :variant="subscribed ? 'soft' : 'outline'"
-            size="sm"
-            @click="onSubscribeClick"
-          />
-          <UButton
-            v-if="isSignedIn"
-            :label="favourite ? 'In favourites' : 'Add to favourites'"
-            :icon="favourite ? 'i-lucide-star' : 'i-lucide-star'"
-            :color="favourite ? 'warning' : 'neutral'"
-            :variant="favourite ? 'soft' : 'outline'"
-            size="sm"
-            @click="toggleFavouriteEntry"
-          />
-          <UButton
-            v-else
-            label="Add to favourites"
-            icon="i-lucide-star"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            :to="favouriteSignIn"
-          />
-        </div>
-      </div>
-    </div>
+  <div class="contents">
+    <UButton
+      :label="subscribed ? 'Subscribed' : 'Subscribe to changes'"
+      :icon="subscribed ? 'i-lucide-bell-ring' : 'i-lucide-bell'"
+      :color="subscribed ? 'success' : 'neutral'"
+      :variant="subscribed ? 'soft' : 'outline'"
+      @click="onSubscribeClick"
+    />
+    <UButton
+      v-if="isSignedIn"
+      :label="favourite ? 'In favourites' : 'Add to favourites'"
+      icon="i-lucide-star"
+      :color="favourite ? 'warning' : 'neutral'"
+      :variant="favourite ? 'soft' : 'outline'"
+      @click="toggleFavouriteEntry"
+    />
+    <UButton
+      v-else
+      label="Add to favourites"
+      icon="i-lucide-star"
+      color="neutral"
+      variant="outline"
+      :to="favouriteSignIn"
+    />
 
     <UModal
       v-model:open="isEmailOpen"
@@ -187,7 +109,7 @@ const mailto = computed(() => `mailto:${props.item.contactPoint.email}?subject=$
     >
       <template #body>
         <form class="flex flex-col gap-3" @submit.prevent="confirmEmailSubscription">
-          <UFormField label="E-mail address" required hint="Prototype: not stored">
+          <UFormField label="E-mail address" required description="Prototype: the address is not stored.">
             <UInput
               v-model="email"
               type="email"
@@ -219,5 +141,5 @@ const mailto = computed(() => `mailto:${props.item.contactPoint.email}?subject=$
         </div>
       </template>
     </UModal>
-  </UCard>
+  </div>
 </template>

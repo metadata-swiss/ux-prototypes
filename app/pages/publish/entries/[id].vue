@@ -32,7 +32,7 @@ const isOwnEntry = computed(() => isOwnOrganisation(item.value.publisherId))
 
 const breadcrumb = computed<BreadcrumbItem[]>(() => [
   { label: 'My entries', icon: 'i-lucide-list', to: '/publish/entries' },
-  { label: item.value.title.length > 40 ? `${item.value.title.slice(0, 40)}…` : item.value.title }
+  { label: item.value.title }
 ])
 
 /** Status notice: a draft or an internal entry needs a different explanation than a published one */

@@ -30,8 +30,16 @@ defineProps<{
           :to="`/showcases/${showcase.id}`"
           class="flex flex-col gap-1 p-3 hover:bg-elevated/50 sm:flex-row sm:items-center sm:gap-3"
         >
-          <span class="flex min-w-0 flex-1 items-start gap-2">
-            <UIcon :name="contentTypes[showcase.contentType].icon!" class="mt-0.5 size-4 shrink-0 text-muted" />
+          <span class="flex min-w-0 flex-1 items-start gap-3">
+            <!-- Picture of the showcase (team review E21), otherwise a neutral sample picture -->
+            <span class="flex aspect-[2/1] w-20 shrink-0 overflow-hidden rounded bg-muted sm:w-28">
+              <img
+                :src="showcase.image?.src ?? SAMPLE_IMAGE"
+                alt=""
+                loading="lazy"
+                class="size-full object-cover"
+              >
+            </span>
             <span class="min-w-0">
               <span class="block font-medium text-highlighted">{{ showcase.title }}</span>
               <span class="block text-sm text-muted">

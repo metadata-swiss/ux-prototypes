@@ -21,6 +21,14 @@ const field = {
   }
 }
 
+/**
+ * Selected option in lists and menus (select, select menu, input menu, dropdown and context menu): light grey
+ * background in addition to the check mark (project owner, 10 December 2026; first in the role menu). The hover
+ * colour stays lighter (bg-elevated/50), so the selected and the hovered option can be told apart.
+ */
+const selectedItem = 'data-[state=checked]:before:bg-elevated data-highlighted:data-[state=checked]:before:bg-elevated data-[state=checked]:text-highlighted'
+const fieldWithList = { ...field, slots: { ...field.slots, item: selectedItem } }
+
 export default defineAppConfig({
   ui: {
     colors: {
@@ -53,8 +61,11 @@ export default defineAppConfig({
 
     input: field,
     textarea: field,
-    select: field,
-    selectMenu: field,
+    select: fieldWithList,
+    selectMenu: fieldWithList,
+    inputMenu: fieldWithList,
+    dropdownMenu: { slots: { item: selectedItem } },
+    contextMenu: { slots: { item: selectedItem } },
 
     // Cards lie on the page with a soft shadow and without a border ("card--default"); in dark mode, where a
     // shadow is invisible, the thin border stays
@@ -199,7 +210,7 @@ export default defineAppConfig({
     },
 
     // Underlined tabs: the line under the selected tab is 3 px everywhere (also in the main navigation in
-    // components/site/Header.vue), close below the label (4 px).
+    // components/site/Header.vue), 0.6rem (about 10 px) below the label (project owner, 9 December 2026; before 4 px).
     // It sits on top of the grey divider instead of covering it, so the divider stays visible below it.
     tabs: {
       compoundVariants: [{
@@ -208,7 +219,7 @@ export default defineAppConfig({
         class: {
           list: 'pb-0',
           indicator: 'bottom-0 h-[3px]',
-          trigger: 'pb-1'
+          trigger: 'pb-[0.6rem]'
         }
       }]
     }

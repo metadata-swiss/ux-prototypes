@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resourceTypes } from '~/data/vocabularies'
 // Prototype A · Find, step 5: home page with search field, task-oriented entry points (FR-04),
 // showcases, selected open datasets and recently updated entries (see specs/PROTOTYPE_A_FIND.md)
 definePageMeta({ layout: 'portal' })
@@ -35,7 +36,7 @@ function countType(type: string) {
   if (databaseStats.value) {
     return databaseStats.value.byType.find(item => item.value === type)?.count ?? 0
   }
-  return count(item => item.type === type)
+  return count(item => getResourceType(item) === type)
 }
 
 /** Number of openly usable datasets, independent of the current catalogue view */
@@ -106,11 +107,14 @@ const sectionUi = {}
 const bandUi = { root: 'bg-(--ui-bg-band)' }
 
 // Right column of the hero: the catalogue in figures, each a link to the matching search
+// The six resource types (team review, 9 December 2026), then the organisations
 const figures = computed(() => [
-  { label: 'Datasets', value: countType('dataset'), icon: 'i-lucide-database', to: '/search?type=dataset' },
-  { label: 'APIs', value: countType('dataservice'), icon: 'i-lucide-plug', to: '/search?type=dataservice' },
-  { label: 'Code lists and standards', value: countType('concept'), icon: 'i-lucide-list-tree', to: '/search?type=concept' },
-  { label: 'Public services', value: countType('publicservice'), icon: 'i-lucide-landmark', to: '/search?type=publicservice' },
+  ...RESOURCE_TYPE_ORDER.map(type => ({
+    label: resourceTypes[type].labelPlural ?? resourceTypes[type].label,
+    value: countType(type),
+    icon: resourceTypes[type].icon!,
+    to: `/search?type=${type}`
+  })),
   { label: 'Organisations', value: organisationCount.value, icon: 'i-lucide-building-2', to: '/organisations' }
 ].filter(figure => figure.value > 0))
 </script>

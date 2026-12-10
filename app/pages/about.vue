@@ -70,7 +70,7 @@ const viewKeys = Object.keys(catalogueViews) as CatalogueView[]
 
         <p class="mb-4 text-sm text-toned">
           Open data has no site of its own: <strong>“Open data only”</strong> is a filter of metadata.swiss.
-          Choose it with “Search in:” below the search field on the home page and on Search; the logo and
+          Switch it on with the green toggle “Open data only” below the search field on the home page and on Search; the logo and
           the catalogue stay the same.
         </p>
 

@@ -323,7 +323,7 @@ function moveToReview(entry: (typeof queue.value)[number]) {
           />
         </UFormField>
 
-        <UFormField label="Note to the author" hint="Optional, shown for rejections">
+        <UFormField label="Note to the author (optional)" description="Shown to the author when you reject the showcase.">
           <UTextarea
             v-model="note"
             :rows="3"

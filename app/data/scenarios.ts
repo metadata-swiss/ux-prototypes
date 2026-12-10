@@ -178,7 +178,7 @@ export const scenarios: TestScenario[] = [
     title: 'From open data to the whole catalogue',
     personas: ['P4'],
     task: 'You found a dataset on opendata.swiss and want to know whether the same platform also describes internal data and code lists. Find out what else the platform contains besides open data.',
-    solution: 'below the search field (home page or /search) choose "Whole catalogue" instead of "Open data only"',
+    solution: 'below the search field (home page or /search) switch off the green toggle "Open data only"',
     requirements: ['FR-33'],
     group: 'governance'
   },
@@ -327,20 +327,11 @@ export const scenarios: TestScenario[] = [
     group: 'users'
   },
   {
-    id: '38',
-    title: 'Two datasets side by side',
-    personas: ['P5', 'P6'],
-    task: 'Two datasets look similar and you want to know which one fits your question. Compare the two entries and find out how they differ.',
-    solution: '"Compare" on both result cards → /compare; the rows that differ are highlighted',
-    requirements: ['FR-43'],
-    group: 'users'
-  },
-  {
     id: '39',
     title: 'Look into a file before downloading it',
     personas: ['P4', 'P5'],
     task: 'You need the boundaries of all localities for a map and do not want to download 50 MB just to check the content. Find out what the shapefile shows and which columns the table of localities has – without downloading.',
-    solution: 'ds-localities-postcodes → "Data access" → "Preview" next to the shapefile (tab "Map", swisstopo map on request) and next to the CSV table (tabs "Table" and "Profile")',
+    solution: 'ds-localities-postcodes → "Data access" → title of the shapefile → its page shows the preview (tab "Map", swisstopo map on request); the same for the CSV table (tabs "Table" and "Profile")',
     requirements: ['FR-07', 'FR-47'],
     group: 'users'
   },

@@ -2,7 +2,6 @@
 import type { CatalogItem } from '~/types/catalog'
 import type { SearchTerm } from '~/utils/search'
 import { accessRights, signals } from '~/data/vocabularies'
-import { COMPARE_LIMIT } from '~/composables/useCompare'
 
 // One search result (FR-03, FR-05): type, publisher, access, open data, formats, API, freshness, quality
 const props = defineProps<{
@@ -12,44 +11,14 @@ const props = defineProps<{
 }>()
 
 const { getOrganization, getQualityRating, hasBrokenLink, getTypeLabel, getTypeIcon } = useCatalog()
-const { has: isComparing, toggle: toggleCompare } = useCompare()
-const toast = useToast()
 // Title and description in the content language chosen in the top bar (FR-29), English as fallback
 const { localized } = useContentLanguage()
 const text = computed(() => localized(props.item))
 
-// The comparison lives in localStorage, so it is only read after mounting
-const isMounted = ref(false)
-onMounted(() => {
-  isMounted.value = true
-})
-
-function compare(event: MouseEvent) {
-  // The card itself is a link, so the click must not navigate
-  event.preventDefault()
-  event.stopPropagation()
-  const added = toggleCompare(props.item.id)
-  if (!added) {
-    toast.add({
-      title: 'Comparison is full',
-      description: `You can compare up to ${COMPARE_LIMIT} entries.`,
-      icon: 'i-lucide-columns-3',
-      color: 'warning',
-      actions: [{ label: 'Open comparison', to: '/compare' }]
-    })
-    return
-  }
-  toast.add({
-    title: isComparing(props.item.id) ? 'Added to the comparison' : 'Removed from the comparison',
-    icon: 'i-lucide-columns-3',
-    color: 'success',
-    actions: isComparing(props.item.id) ? [{ label: 'Compare', to: '/compare' }] : undefined
-  })
-}
-
 const access = computed(() => accessRights[props.item.accessRights])
 const publisher = computed(() => getOrganization(props.item.publisherId))
 const rating = computed(() => getQualityRating(props.item.qualityScore))
+const qualityColor = { success: 'text-success', warning: 'text-warning', error: 'text-error' } as const
 // Research question "does a quality score help?" (usePrototypeVariants): hidden in one variant
 const { variants } = usePrototypeVariants()
 
@@ -150,21 +119,12 @@ const broken = computed(() => hasBrokenLink(props.item))
         </span>
 
         <span v-if="variants.quality !== 'hidden'" class="flex items-center gap-1">
-          <UIcon :name="signals.quality.icon" class="size-4 shrink-0" />
-          {{ signals.quality.label }}: {{ rating.label }}
+          <!-- Traffic-light colour and icon of the level, as on the detail page (QualityScore) -->
+          <UIcon :name="rating.icon" class="size-4 shrink-0" :class="qualityColor[rating.color]" />
+          {{ signals.quality.label }}: <span class="font-bold" :class="qualityColor[rating.color]">{{ rating.label }}</span>
           <CatalogTermHelp term="metadata-quality" />
         </span>
 
-        <UButton
-          :icon="isMounted && isComparing(item.id) ? 'i-lucide-columns-3' : 'i-lucide-columns-2'"
-          :label="isMounted && isComparing(item.id) ? 'Comparing' : 'Compare'"
-          :color="isMounted && isComparing(item.id) ? 'primary' : 'neutral'"
-          :variant="isMounted && isComparing(item.id) ? 'soft' : 'ghost'"
-          size="xs"
-          class="relative z-10"
-          :aria-label="`${isMounted && isComparing(item.id) ? 'Comparing' : 'Compare'}: ${text.title}`"
-          @click="compare"
-        />
         <CardArrow />
       </div>
     </template>

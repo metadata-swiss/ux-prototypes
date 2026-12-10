@@ -15,13 +15,16 @@ const toast = useToast()
 
 const draft = ref(emptyDraft())
 const step = ref(0)
+// A new step starts at the top of the page (Continue, Back and the stepper)
+watch(step, () => window.scrollTo({ top: 0 }))
 const submitted = ref(false)
 const savedAt = ref<string>()
 
-// Step 2 can only be reached once the required fields of step 1 are filled in
+// Prototype (project owner, 9 December 2026): every step can be reached and the showcase can be submitted even
+// with empty required fields, so that the whole process can be seen and tested. A hint names the missing fields.
 const steps = computed<StepperItem[]>(() => [
   { title: 'Basic information', description: 'Title, link, type and data used', icon: 'i-lucide-file-text' },
-  { title: 'Tell us a little more', description: 'Optional questions for the description', icon: 'i-lucide-message-square-text', disabled: !canContinue.value }
+  { title: 'Tell us a little more', description: 'Optional questions for the description', icon: 'i-lucide-message-square-text' }
 ])
 
 const contentTypes = Object.entries(showcaseContentTypes).map(([value, entry]) => ({ label: entry.label, value }))
@@ -36,14 +39,15 @@ const itemOptions = computed(() => catalog
 
 const answeredCount = computed(() => showcaseQuestions.filter(question => (draft.value.answers[question.id] ?? '').trim()).length)
 
-const canContinue = computed(() => Boolean(
-  draft.value.title.trim()
-  && draft.value.subtitle.trim()
-  && /^https?:\/\/.+/.test(draft.value.url)
-  && draft.value.email.trim()
-  && draft.value.themeIds.length
-  && draft.value.itemIds.length
-))
+/** Required fields of step 1 that are still empty (shown as a hint, they do not block the prototype) */
+const missingFields = computed(() => [
+  !draft.value.title.trim() && 'title',
+  !draft.value.subtitle.trim() && 'subtitle',
+  !/^https?:\/\/.+/.test(draft.value.url) && 'link',
+  !draft.value.email.trim() && 'e-mail address',
+  !draft.value.themeIds.length && 'themes',
+  !draft.value.itemIds.length && 'data used'
+].filter((field): field is string => Boolean(field)))
 
 function save() {
   saveDraft(draft.value)
@@ -52,10 +56,8 @@ function save() {
 }
 
 function submit() {
-  if (!canContinue.value) {
-    return
-  }
-  submitDraft(draft.value)
+  // Empty test submissions still get a title, so that they can be found in the editorial review
+  submitDraft({ ...draft.value, title: draft.value.title.trim() || 'Untitled showcase (test)' })
   submitted.value = true
 }
 
@@ -95,25 +97,16 @@ const selectedItems = computed(() => draft.value.itemIds
     <template v-else>
       <UStepper v-model="step" :items="steps" class="mt-8" />
 
-      <UAlert
-        class="mt-6"
-        icon="i-lucide-info"
-        color="neutral"
-        variant="subtle"
-        title="What happens with your answers"
-        description="Your submission is sent to the editorial team (info@metadata.swiss). The team uses your answers to write the description of the showcase, may shorten it, and publishes it after a check. Images and videos can be added later in agreement with the team."
-      />
-
       <div v-if="step === 0" class="mt-8 flex flex-col gap-6">
         <UFormField label="Title" required>
           <UInput v-model="draft.title" placeholder="A short, descriptive title" class="w-full" />
         </UFormField>
 
-        <UFormField label="Subtitle" required hint="One sentence that describes the showcase">
+        <UFormField label="Subtitle" required description="One sentence that describes the showcase.">
           <UInput v-model="draft.subtitle" placeholder="What does your showcase show?" class="w-full" />
         </UFormField>
 
-        <UFormField label="Link to the showcase" required hint="https://…">
+        <UFormField label="Link to the showcase" required>
           <UInput v-model="draft.url" placeholder="https://example.ch/my-showcase" class="w-full" />
         </UFormField>
 
@@ -131,7 +124,7 @@ const selectedItems = computed(() => draft.value.itemIds
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <UFormField label="E-mail address" required hint="Not published">
+          <UFormField label="E-mail address" required description="Not published.">
             <UInput
               v-model="draft.email"
               type="email"
@@ -139,12 +132,12 @@ const selectedItems = computed(() => draft.value.itemIds
               class="w-full"
             />
           </UFormField>
-          <UFormField label="GitHub account" hint="Optional">
+          <UFormField label="GitHub account (optional)">
             <UInput v-model="draft.github" placeholder="username" class="w-full" />
           </UFormField>
         </div>
 
-        <UFormField label="Categories" required hint="Based on the EU data themes">
+        <UFormField label="Categories" required description="Based on the EU data themes.">
           <USelectMenu
             v-model="draft.themeIds"
             :items="themeOptions"
@@ -155,11 +148,11 @@ const selectedItems = computed(() => draft.value.itemIds
           />
         </UFormField>
 
-        <UFormField label="Tags" hint="Press Enter to add a tag">
+        <UFormField label="Tags" description="Press Enter to add a tag.">
           <UInputTags v-model="draft.keywords" placeholder="Add a tag" class="w-full" />
         </UFormField>
 
-        <UFormField label="Datasets used" required hint="Which entries of metadata.swiss does your showcase use?">
+        <UFormField label="Datasets used" required description="Which entries of metadata.swiss does your showcase use?">
           <USelectMenu
             v-model="draft.itemIds"
             :items="itemOptions"
@@ -195,10 +188,13 @@ const selectedItems = computed(() => draft.value.itemIds
           <UButton
             label="Continue"
             trailing-icon="i-lucide-arrow-right"
-            :disabled="!canContinue"
             @click="step = 1"
           />
         </div>
+        <p v-if="missingFields.length" class="flex items-start gap-2 text-sm text-muted">
+          <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
+          Required fields still empty: {{ missingFields.join(', ') }}. In this prototype you can continue anyway.
+        </p>
       </div>
 
       <div v-else class="mt-8 flex flex-col gap-6">
@@ -222,6 +218,15 @@ const selectedItems = computed(() => draft.value.itemIds
           {{ answeredCount }} of {{ showcaseQuestions.length }} questions answered.
         </p>
 
+        <!-- Shown right before "Submit showcase", where the user decides to send (project owner, 9 December 2026) -->
+        <UAlert
+          icon="i-lucide-info"
+          color="neutral"
+          variant="subtle"
+          title="What happens with your answers"
+          description="Your submission is sent to the editorial team (info@metadata.swiss). The team uses your answers to write the description of the showcase, may shorten it, and publishes it after a check. Images and videos can be added later in agreement with the team."
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-default pt-4">
           <UButton
             label="Back"
@@ -241,7 +246,6 @@ const selectedItems = computed(() => draft.value.itemIds
             <UButton
               label="Submit showcase"
               icon="i-lucide-send"
-              :disabled="!canContinue"
               @click="submit"
             />
           </div>

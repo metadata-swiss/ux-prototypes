@@ -8,27 +8,12 @@ const route = useRoute()
 const { role, roleDefinition, canPublish } = usePrototype()
 const { groups: areaGroups, isInArea } = useAreaNavigation()
 const isCommandPaletteOpen = useState('md-command-palette', () => false)
-const { count: compareCount } = useCompare()
-
-// The comparison lives in localStorage, so it is only read after mounting
-const isMounted = ref(false)
-onMounted(() => {
-  isMounted.value = true
-})
 
 const items = computed<NavigationMenuItem[]>(() => [
   { label: 'Search', icon: 'i-lucide-search', to: '/search', active: route.path.startsWith('/search') || route.path.startsWith('/catalogue') },
   { label: 'Organisations', icon: 'i-lucide-building-2', to: '/organisations', active: route.path.startsWith('/organisations') },
   { label: 'Showcases', icon: 'i-lucide-gallery-vertical-end', to: '/showcases' },
   { label: 'User manual', icon: 'i-lucide-book-open', to: '/handbook', active: route.path.startsWith('/handbook') },
-  ...(isMounted.value && compareCount.value
-    ? [{
-        label: 'Compare',
-        icon: 'i-lucide-columns-3',
-        to: '/compare',
-        badge: { label: String(compareCount.value), color: 'primary' as const, variant: 'subtle' as const }
-      }]
-    : []),
   {
     label: 'Resources',
     icon: 'i-lucide-library',
@@ -94,7 +79,7 @@ const items = computed<NavigationMenuItem[]>(() => [
               list: 'gap-0',
               // First tab without left padding, flush with the logo; its line starts at the left edge as well
               item: 'py-0 first:*:ps-0 first:*:after:start-0',
-              link: 'px-4 pt-2 pb-1 text-base text-default hover:text-primary after:bottom-0 after:inset-x-4 after:h-[3px] after:rounded-none hover:after:bg-primary/60',
+              link: 'px-4 pt-2 pb-[0.6rem] text-base text-default hover:text-primary after:bottom-0 after:inset-x-4 after:h-[3px] after:rounded-none hover:after:bg-primary/60',
               linkLeadingIcon: 'hidden'
             }"
           />

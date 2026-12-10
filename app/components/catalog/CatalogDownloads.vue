@@ -5,16 +5,14 @@ import { linkStatuses, resourceIcons } from '~/data/vocabularies'
 // Data access: downloads with link status and "last checked" (FR-06), plus the APIs that provide the same
 // data (UX brief: "distributions / data services" at the top of the detail page). Each download has its own
 // detail page with the full metadata of the distribution. CSV files and geodata can be previewed before
-// downloading: tables, maps, text, documents and archives ("Preview" opens CatalogFilePreview, FR-07).
+// downloading (FR-07). Team review, 9 December 2026: the preview is shown only on the page of the distribution
+// (title link, with a URL and breadcrumb), no longer in a pop-up from this list.
 const props = defineProps<{
   item: CatalogItem
 }>()
 
 const { getAccessGroup, getQuestions, getRelations } = useCatalog()
 const { track } = useTestEvents()
-
-const previewOpen = ref(false)
-const previewFile = ref<Distribution>()
 
 // "Download all files" (USER-RESEARCH finding 4: data access is rarely possible in bulk). The prototype shows the
 // concept and records the click as a test event; the real platform would deliver one ZIP file.
@@ -29,13 +27,6 @@ function downloadAll() {
     icon: 'i-lucide-folder-down',
     color: 'info'
   })
-}
-
-function openPreview(distribution: Distribution) {
-  previewFile.value = distribution
-  previewOpen.value = true
-  // Usability tests: did people use the preview before downloading?
-  track({ type: 'file-preview', itemId: props.item.id, detail: `${distribution.id} (${distribution.format})` })
 }
 
 function previewLabel(distribution: Distribution) {
@@ -82,7 +73,7 @@ const emptyText = computed(() => {
   }
   const group = getAccessGroup(props.item)
   if (group === 'restricted') {
-    return 'There are no public downloads. The data is available on request – see “Can I use this data?”.'
+    return 'There are no public downloads. The data is available on request – see “Data usage”.'
   }
   if (group === 'non-public') {
     return 'There are no public downloads. The data is available to authorised administrative units only.'
@@ -139,9 +130,9 @@ const emptyText = computed(() => {
           <div class="min-w-0">
             <ULink
               :to="`/catalogue/${item.id}/distributions/${distribution.id}`"
-              class="inline-flex items-start gap-1.5 font-medium text-highlighted hover:underline"
+              class="inline-flex items-start gap-1.5 font-medium text-primary underline underline-offset-2 hover:decoration-2"
             >
-              <UIcon :name="resourceIcons.distribution" class="mt-0.5 size-4 shrink-0 text-muted" />
+              <UIcon :name="resourceIcons.distribution" class="mt-0.5 size-4 shrink-0" />
               {{ distribution.title }}
             </ULink>
             <p v-if="distribution.description" class="text-sm text-muted">
@@ -151,22 +142,19 @@ const emptyText = computed(() => {
               <UIcon :name="linkStatuses[distribution.linkStatus].icon!" class="size-4 shrink-0" />
               {{ linkStatuses[distribution.linkStatus].label }}
             </p>
+            <!-- Says that the page of the distribution has a preview (no button: the title is the way there) -->
+            <p v-if="previewLabel(distribution)" class="flex items-center gap-1 text-sm text-muted">
+              <UIcon name="i-lucide-eye" class="size-4 shrink-0" />
+              Preview on its page: {{ previewLabel(distribution) }}
+            </p>
             <p class="text-sm text-muted">
               {{ [distribution.lastChecked ? `Checked on ${formatDate(distribution.lastChecked)}` : 'Not checked yet', distribution.size].filter(Boolean).join(' · ') }}
             </p>
           </div>
         </div>
 
-        <div class="flex shrink-0 flex-wrap gap-2 self-start @3xl:self-center">
-          <UButton
-            v-if="previewLabel(distribution)"
-            label="Preview"
-            icon="i-lucide-eye"
-            color="neutral"
-            variant="outline"
-            :aria-label="`Preview ${distribution.title} (${previewLabel(distribution)})`"
-            @click="openPreview(distribution)"
-          />
+        <!-- Always on the right (project owner, 9 December 2026): below the text on narrow columns, aligned right -->
+        <div class="flex shrink-0 flex-wrap justify-end gap-2 self-end @3xl:self-center">
           <UButton
             v-if="distribution.linkStatus === 'broken'"
             label="Not available"
@@ -219,11 +207,9 @@ const emptyText = computed(() => {
           :to="`/catalogue/${api.id}`"
           color="neutral"
           variant="outline"
-          class="self-start sm:self-center"
+          class="self-end sm:self-center"
         />
       </li>
     </ul>
-
-    <CatalogFilePreview v-model:open="previewOpen" :item="item" :distribution="previewFile" />
   </section>
 </template>

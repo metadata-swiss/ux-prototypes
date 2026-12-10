@@ -71,7 +71,6 @@ const lists = computed(() => getRelations(item.value).filter(relation => relatio
     :title="`Mapping relations of ${item.title}`"
     description="Which old value becomes which new value, why, and from when."
     :icon="conceptKinds.mapping.icon!"
-    kind="Mapping relations"
     back-anchor="content"
   >
     <section aria-labelledby="mapping-title" class="flex flex-col gap-3">

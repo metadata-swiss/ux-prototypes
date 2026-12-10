@@ -55,7 +55,7 @@ const serviceUrl = computed(() => online.value?.url ?? props.item.serviceUrl)
           :to="channel.url"
           target="_blank"
           external
-          class="self-start sm:self-center"
+          class="self-end sm:self-center"
         />
         <UButton
           v-else
@@ -64,7 +64,7 @@ const serviceUrl = computed(() => online.value?.url ?? props.item.serviceUrl)
           :to="`/catalogue/${item.id}/channels/${channel.id}`"
           color="neutral"
           variant="outline"
-          class="self-start sm:self-center"
+          class="self-end sm:self-center"
         />
       </li>
     </ul>

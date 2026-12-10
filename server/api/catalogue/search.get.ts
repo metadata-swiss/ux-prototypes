@@ -37,6 +37,7 @@ export default defineEventHandler((event) => {
       space: list(query.space),
       status: list(query.status),
       kind: list(query.kind),
+      quality: list(query.quality),
       from: number(query.from),
       to: number(query.to),
       sort: (query.sort as 'relevance' | 'popular' | 'updated' | 'title' | undefined) ?? undefined,

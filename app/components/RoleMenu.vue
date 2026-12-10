@@ -11,7 +11,16 @@ const props = defineProps<{
 
 const { role, roleDefinition, user, setRole, isFeedbackOpen, isResetOpen } = usePrototype()
 
+const { getUser } = useCatalog()
+
 const roleKeys = Object.keys(prototypeRoles) as PrototypeRole[]
+
+/** Persona illustration of the role's mock account; roles without an account keep their icon */
+function roleAvatar(key: PrototypeRole) {
+  const userId = prototypeRoles[key].userId
+  const roleUser = userId ? getUser(userId) : undefined
+  return roleUser ? { src: assetPath(roleUser.avatar), alt: '' } : undefined
+}
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [
@@ -19,7 +28,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
     ...roleKeys.map(key => ({
       label: prototypeRoles[key].label,
       description: prototypeRoles[key].description,
-      icon: prototypeRoles[key].icon,
+      icon: roleAvatar(key) ? undefined : prototypeRoles[key].icon,
+      avatar: roleAvatar(key),
       type: 'checkbox' as const,
       checked: role.value === key,
       onSelect: () => setRole(key)
@@ -63,7 +73,11 @@ const triggerLabel = computed(() => visibleLabel.value
   <UDropdownMenu
     :items="items"
     :content="{ align: inHeader ? 'end' : 'center', collisionPadding: 12 }"
-    :ui="{ content: inHeader || collapsed ? 'w-72' : 'w-(--reka-dropdown-menu-trigger-width) min-w-64' }"
+    :ui="{
+      content: inHeader || collapsed ? 'w-72' : 'w-(--reka-dropdown-menu-trigger-width) min-w-64',
+      // The current role has a light grey background (selectedItem in app.config.ts)
+      itemLeadingAvatar: 'size-8'
+    }"
   >
     <UButton
       :avatar="avatar"

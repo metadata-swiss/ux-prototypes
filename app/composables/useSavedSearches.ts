@@ -23,7 +23,7 @@ export function describeQuery(query: string, labels: { facet: (key: string, valu
   if (q) {
     parts.push(`“${q}”`)
   }
-  for (const key of ['type', 'access', 'theme', 'org', 'level', 'format', 'space', 'status', 'kind']) {
+  for (const key of ['type', 'access', 'theme', 'org', 'level', 'format', 'space', 'status', 'kind', 'quality']) {
     const values = (params.get(key) ?? '').split(',').filter(Boolean)
     if (values.length) {
       parts.push(values.map(value => labels.facet(key, value)).join(', '))

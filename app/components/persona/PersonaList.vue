@@ -36,6 +36,6 @@ const items = computed<PersonaListItem[][]>(() => Object.entries(personaGroups).
     :filter="{ placeholder: 'Search personas…', icon: 'i-lucide-search' }"
     :filter-fields="['label', 'description']"
     aria-label="Personas"
-    :ui="{ content: 'max-h-none', item: 'items-center' }"
+    :ui="{ content: 'max-h-none', item: 'items-center gap-2.5', itemLeadingAvatar: 'size-12' }"
   />
 </template>

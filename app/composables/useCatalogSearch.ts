@@ -1,6 +1,6 @@
-import type { CatalogItem, CatalogItemType, Format } from '~/types/catalog'
+import type { CatalogItem, Format } from '~/types/catalog'
 import type { AccessGroup } from '~/data/vocabularies'
-import { accessGroups, adminLevels, conceptKinds, itemTypes, registrationStatuses } from '~/data/vocabularies'
+import { accessGroups, adminLevels, conceptKinds, qualityRatings, registrationStatuses, resourceTypes } from '~/data/vocabularies'
 import type { DatabaseSearchResult } from '~/composables/useCatalogueDatabase'
 import { normalizeFormat, normalizeSpatial } from '~/utils/catalogue-facets'
 import { interpretQuery } from '~/utils/semantic'
@@ -9,12 +9,14 @@ import type { SearchTerm } from '~/utils/search'
 // State and results of the catalogue search (prototype A). Everything lives in the URL so that
 // test situations can be opened directly, e.g. /search?q=municipality&type=dataset,concept&org=fso
 
-export type FacetKey = 'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind'
+export type FacetKey = 'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind' | 'quality'
 
 export interface FacetOption {
   value: string
   label: string
   icon?: string
+  /** Colour of the icon in the filter menu (quality levels: traffic-light colours) */
+  iconClass?: string
   description?: string
   /** Number of results if this option were selected (other facets applied) */
   count: number
@@ -22,7 +24,7 @@ export interface FacetOption {
   total?: number
 }
 
-export const FACET_KEYS: FacetKey[] = ['type', 'org', 'theme', 'status', 'kind', 'access', 'format', 'space', 'level']
+export const FACET_KEYS: FacetKey[] = ['type', 'org', 'theme', 'status', 'kind', 'access', 'format', 'space', 'level', 'quality']
 
 export const facetLabels: Record<FacetKey, string> = {
   type: 'Type',
@@ -33,7 +35,8 @@ export const facetLabels: Record<FacetKey, string> = {
   format: 'Format',
   space: 'Area covered',
   status: 'Registration status',
-  kind: 'Kind of standard'
+  kind: 'Kind of standard',
+  quality: 'Metadata quality'
 }
 
 /** Formats that appear in the mock data, in a stable order */
@@ -44,7 +47,7 @@ const PAGE_SIZE = 10
 export function useCatalogSearch() {
   const route = useRoute()
   const router = useRouter()
-  const { catalog, themes, organizations, getTheme, getOrganization, getAccessGroup, hasBrokenLink } = useCatalog()
+  const { catalog, themes, organizations, getTheme, getOrganization, getAccessGroup, hasBrokenLink, getQualityRating } = useCatalog()
   const { isOpenDataView } = useCatalogueView()
   const { isAiMode } = useSearchMode()
   const { search: searchDatabase, toCatalogItem } = useCatalogueDatabase()
@@ -89,7 +92,8 @@ export function useCatalogSearch() {
 
   // --- filters ----------------------------------------------------------------------------------
   const filters = computed<Record<FacetKey, string[]>>(() => ({
-    type: queryList('type').filter(value => value in itemTypes),
+    // Resource types: the four item types plus data models and mapping tables (app/utils/resourceType.ts)
+    type: queryList('type').filter(isResourceType),
     access: queryList('access').filter(value => value in accessGroups),
     theme: queryList('theme').filter(value => getTheme(value)),
     org: queryList('org').filter(value => getOrganization(value)),
@@ -97,7 +101,9 @@ export function useCatalogSearch() {
     format: [...new Set(queryList('format').map(normalizeFormat).filter(Boolean))],
     space: [...new Set(queryList('space').map(normalizeSpatial).filter(Boolean))],
     status: queryList('status').filter(value => value in registrationStatuses),
-    kind: queryList('kind').filter(value => value in conceptKinds)
+    kind: queryList('kind').filter(value => value in conceptKinds),
+    // Metadata quality in three levels (wish of the client, 9 December 2026)
+    quality: queryList('quality').filter(value => qualityRatings.some(rating => rating.value === value))
   }))
 
   // Only entries whose downloads work (USER-RESEARCH finding 6: fewer than half of the download links worked)
@@ -128,6 +134,7 @@ export function useCatalogSearch() {
       space: undefined,
       status: undefined,
       kind: undefined,
+      quality: undefined,
       from: undefined,
       to: undefined,
       links: undefined,
@@ -137,7 +144,7 @@ export function useCatalogSearch() {
 
   function filterLabel(key: FacetKey, value: string) {
     if (key === 'type') {
-      return itemTypes[value as CatalogItemType].labelPlural ?? value
+      return resourceTypes[value as keyof typeof resourceTypes]?.labelPlural ?? value
     }
     if (key === 'access') {
       return accessGroups[value as AccessGroup].label
@@ -157,6 +164,10 @@ export function useCatalogSearch() {
     if (key === 'kind') {
       return conceptKinds[value as keyof typeof conceptKinds]?.label ?? value
     }
+    if (key === 'quality') {
+      // "Quality: Poor" in the chips – "Poor" alone would not say what is poor
+      return `Quality: ${qualityRatings.find(rating => rating.value === value)?.label ?? value}`
+    }
     return getOrganization(value)?.name ?? value
   }
 
@@ -165,7 +176,7 @@ export function useCatalogSearch() {
       return true
     }
     if (key === 'type') {
-      return values.includes(item.type)
+      return values.includes(getResourceType(item))
     }
     if (key === 'access') {
       return values.includes(getAccessGroup(item))
@@ -187,6 +198,9 @@ export function useCatalogSearch() {
     }
     if (key === 'kind') {
       return values.includes(item.conceptKind ?? '')
+    }
+    if (key === 'quality') {
+      return values.includes(getQualityRating(item.qualityScore).value)
     }
     return values.includes(item.publisherId)
   }
@@ -314,6 +328,7 @@ export function useCatalogSearch() {
     const dbSpace = databaseCounts('space')
     const dbStatus = databaseCounts('status')
     const dbKind = databaseCounts('kind')
+    const dbQuality = databaseCounts('quality')
 
     const dbTypeOptions = databaseOptions('type')
     const dbThemeOptions = databaseOptions('theme')
@@ -333,11 +348,11 @@ export function useCatalogSearch() {
 
     return {
     // Types without results are hidden (e.g. public services in the opendata.swiss view)
-      type: (Object.keys(itemTypes) as CatalogItemType[])
+      type: RESOURCE_TYPE_ORDER
         .map(type => ({
           value: type,
-          label: itemTypes[type].labelPlural ?? itemTypes[type].label,
-          icon: itemTypes[type].icon,
+          label: resourceTypes[type].labelPlural ?? resourceTypes[type].label,
+          icon: resourceTypes[type].icon,
           count: dbType ? (dbType.get(type) ?? 0) : countFor('type', [type]),
           total: dbTypeOptions ? (dbTypeOptions.get(type) ?? 0) : totalFor('type', type)
         }))
@@ -408,13 +423,29 @@ export function useCatalogSearch() {
           description: registrationStatuses[status].description,
           count: dbStatus ? (dbStatus.get(status) ?? 0) : countFor('status', [status])
         })),
+      // Data models and mapping tables are resource types (tabs) of their own, not kinds of standard
       kind: (Object.keys(conceptKinds) as (keyof typeof conceptKinds)[])
+        .filter(kind => kind !== 'datastructure' && kind !== 'mapping')
         .filter(kind => available('kind', kind, dbKindOptions))
         .map(kind => ({
           value: kind,
           label: conceptKinds[kind].label,
           count: dbKind ? (dbKind.get(kind) ?? 0) : countFor('kind', [kind])
-        }))
+        })),
+      // Metadata quality: always the three levels, from good to poor (traffic-light order)
+      quality: qualityRatings.map(rating => ({
+        value: rating.value,
+        label: rating.label,
+        icon: rating.icon,
+        // Also on the highlighted option: Nuxt UI turns the icon of the highlighted option dark (text-default)
+        iconClass: {
+          success: 'text-success group-data-highlighted:not-group-data-disabled:text-success',
+          warning: 'text-warning group-data-highlighted:not-group-data-disabled:text-warning',
+          error: 'text-error group-data-highlighted:not-group-data-disabled:text-error'
+        }[rating.color],
+        description: rating.meaning,
+        count: dbQuality ? (dbQuality.get(rating.value) ?? 0) : countFor('quality', [rating.value])
+      }))
     }
   })
 
@@ -472,6 +503,7 @@ export function useCatalogSearch() {
     space: filters.value.space.join(',') || undefined,
     status: filters.value.status.join(',') || undefined,
     kind: filters.value.kind.join(',') || undefined,
+    quality: filters.value.quality.join(',') || undefined,
     from: fromYear.value,
     to: toYear.value,
     sort: sort.value,

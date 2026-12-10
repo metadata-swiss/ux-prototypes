@@ -58,7 +58,7 @@ export const glossary: Record<GlossaryTerm, GlossaryEntry> = {
   },
   'metadata-quality': {
     title: 'Metadata quality',
-    text: `How completely and correctly the entry is described, not how good the data itself is. Rated with the European Metadata Quality Assessment (MQA) from 0 to ${QUALITY_MAX} points: Excellent, Good, Sufficient or Bad.`
+    text: `How completely and correctly the entry is described, not how good the data itself is. Rated with the European Metadata Quality Assessment (MQA) from 0 to ${QUALITY_MAX} points and shown in three levels: Good (green), Fair (orange) or Poor (red).`
   },
   'link-check': {
     title: 'Link check',

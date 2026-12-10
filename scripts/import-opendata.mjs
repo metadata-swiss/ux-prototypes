@@ -1,12 +1,13 @@
 // Imports real records from the opendata.swiss CKAN API into server/data/opendata-import.json.
 // The snapshot is committed so that the database can be rebuilt without network access.
 //
-// Usage: npm run import:opendata            (default: 500 records)
-//        npm run import:opendata -- 1200    (more records)
+// Usage: npm run import:opendata                 (default: 500 records)
+//        npm run import:opendata -- 1200         (more records)
+//        npm run import:opendata -- --extra-only (only add the EXTRA_RECORDS to the existing snapshot)
 //
 // The records are real public metadata. Only the fields needed by the prototype are kept and
 // long descriptions are truncated, so that the snapshot stays small.
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
@@ -48,7 +49,8 @@ const ORGANIZATION_TO_ID = {
   'amt-fuer-statistik-fl': 'canton-fl',
   'agis_service_center': 'canton-ag',
   'identitas': 'identitas',
-  'envidat': 'envidat'
+  'envidat': 'envidat',
+  'stadt-st-gallen': 'city-st-gallen'
 }
 
 /** CKAN group name → theme id of the prototype (app/data/themes.ts) */
@@ -331,6 +333,49 @@ const ORGANISATIONS = [
   'envidat'
 ]
 
+/**
+ * Records that are always part of the snapshot because curated content refers to them, e.g. the datasets of a
+ * showcase with real content (team review, 9 December 2026: showcase "Weg der Vielfalt" of the City of St. Gallen).
+ */
+const EXTRA_RECORDS = ['weg-der-vielfalt-stadt-st-gallen']
+
+async function fetchRecord(name) {
+  const url = `${API.replace('package_search', 'package_show')}?id=${encodeURIComponent(name)}`
+  const response = await undiciFetch(url, { headers: { 'User-Agent': USER_AGENT, 'Accept': 'application/json' }, dispatcher })
+  if (!response.ok) {
+    throw new Error(`opendata.swiss returned ${response.status} for ${url}`)
+  }
+  return (await response.json()).result
+}
+
+async function fetchExtras() {
+  const extras = []
+  for (const name of EXTRA_RECORDS) {
+    extras.push(mapRecord(await fetchRecord(name)))
+  }
+  return extras
+}
+
+function writeSnapshot(list) {
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, `${JSON.stringify({
+    source: 'opendata.swiss CKAN API (package_search)',
+    importedAt: new Date().toISOString(),
+    count: list.length,
+    records: list
+  }, null, 1)}\n`)
+}
+
+if (process.argv.includes('--extra-only')) {
+  // Add the extra records to the existing snapshot without fetching it again (the other records stay unchanged)
+  const snapshot = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) : { records: [] }
+  const extras = await fetchExtras()
+  const ids = new Set(extras.map(record => record.id))
+  writeSnapshot([...snapshot.records.filter(record => !ids.has(record.id)), ...extras])
+  console.log(`import-opendata: added ${extras.length} extra record(s) to ${target}`)
+  process.exit(0)
+}
+
 const records = []
 const seen = new Set()
 const perOrganization = Math.max(10, Math.ceil(total / ORGANISATIONS.length))
@@ -361,12 +406,13 @@ for (const organization of ORGANISATIONS) {
   }
 }
 
-mkdirSync(dirname(target), { recursive: true })
-writeFileSync(target, `${JSON.stringify({
-  source: 'opendata.swiss CKAN API (package_search)',
-  importedAt: new Date().toISOString(),
-  count: records.length,
-  records
-}, null, 1)}\n`)
+for (const extra of await fetchExtras()) {
+  if (!seen.has(extra.id)) {
+    seen.add(extra.id)
+    records.push(extra)
+  }
+}
+
+writeSnapshot(records)
 
 console.log(`\nimport-opendata: wrote ${records.length} records to ${target}`)

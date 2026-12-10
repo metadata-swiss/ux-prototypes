@@ -39,8 +39,25 @@ interface VocabEntry {
 export const itemTypes: Record<CatalogItemType, VocabEntry> = {
   dataset: { label: 'Dataset', labelPlural: 'Datasets', icon: 'i-lucide-database', description: 'A collection of data, e.g. a table or geodata, that you can download.' },
   dataservice: { label: 'API', labelPlural: 'APIs', icon: 'i-lucide-plug', description: 'A technical interface that lets software retrieve data automatically.' },
-  concept: { label: 'Code list / standard', labelPlural: 'Code lists & standards', icon: 'i-lucide-list-tree', description: 'Binding values, classifications and data structures, e.g. the municipality numbers.' },
+  concept: { label: 'Code list / standard', labelPlural: 'Code lists & standards', icon: 'i-lucide-list-tree', description: 'Binding values and classifications, e.g. the municipality numbers.' },
   publicservice: { label: 'Public service', labelPlural: 'Public services', icon: 'i-lucide-landmark', description: 'A service provided by an authority, e.g. an online application.' }
+}
+
+/**
+ * The six resource types of the catalogue, as tabs in the search and counts on organisation pages (team review,
+ * 9 December 2026; wireframe metadata-swiss-prototype.html: Dataset, DataService, PublicService, Concept, Model,
+ * MappingTable). Data models and mapping tables are stored as concepts of kind 'datastructure' and 'mapping';
+ * getResourceType() in app/utils/resourceType.ts maps an entry to its resource type.
+ */
+export type ResourceType = CatalogItemType | 'model' | 'mappingtable'
+
+export const resourceTypes: Record<ResourceType, VocabEntry> = {
+  dataset: itemTypes.dataset,
+  dataservice: itemTypes.dataservice,
+  concept: itemTypes.concept,
+  publicservice: itemTypes.publicservice,
+  model: { label: 'Data model', labelPlural: 'Data models', icon: 'i-lucide-table-properties', description: 'A reusable structure that several datasets follow, e.g. an eCH standard for addresses.' },
+  mappingtable: { label: 'Mapping table', labelPlural: 'Mapping tables', icon: 'i-lucide-git-compare-arrows', description: 'Translates the codes of one list into those of another, e.g. old to new municipality numbers.' }
 }
 
 /** Kinds of APIs with a plain-language explanation (prototype B, step 4, FR-09) */
@@ -58,7 +75,8 @@ export const apiTypes: Record<NonNullable<CatalogItem['apiType']>, VocabEntry> =
 export const conceptKinds: Record<ConceptKind, VocabEntry> = {
   codelist: { label: 'Code list', icon: 'i-lucide-list-ordered' },
   nomenclature: { label: 'Nomenclature', icon: 'i-lucide-folder-tree' },
-  datastructure: { label: 'Data structure', icon: 'i-lucide-table-properties' },
+  // Team review, 9 December 2026: reusable data structures are "data models", a resource type of their own
+  datastructure: { label: 'Data model', icon: 'i-lucide-table-properties' },
   mapping: { label: 'Mapping table', icon: 'i-lucide-git-compare-arrows' },
   dataelement: { label: 'Data element', icon: 'i-lucide-tag', description: 'A concept with a fixed meaning and format but without a list of codes, e.g. a date or an identifier.' }
 }
@@ -103,6 +121,37 @@ export const licenses: Record<License, VocabEntry> = {
   'terms_by_ask': { label: 'Open use. Must provide the source. Commercial use requires permission of the data owner.', icon: 'i-lucide-hand' },
   'cc-by-4.0': { label: 'Creative Commons CC BY 4.0', icon: 'i-lucide-creative-commons' },
   'none': { label: 'No terms of use (not open)', icon: 'i-lucide-ban' }
+}
+
+/** One condition of the terms of use, shown with an icon in "Data usage" and in the hero of the detail page */
+export interface UsageCondition {
+  label: string
+  icon: string
+  /** success = allowed without conditions, warning = allowed with a condition, neutral = not open */
+  color: 'success' | 'warning' | 'neutral'
+}
+
+/** The three questions of the old opendata.swiss terms of use, each answered with an icon (team review, 9 December 2026) */
+export const usageConditions = {
+  nonCommercial: { label: 'Non-commercial use allowed', icon: 'i-lucide-user-check', color: 'success' },
+  commercial: { label: 'Commercial use allowed', icon: 'i-lucide-briefcase-business', color: 'success' },
+  commercialAsk: { label: 'Commercial use only with permission of the data owner', icon: 'i-lucide-hand', color: 'warning' },
+  sourceFree: { label: 'No need to name the source', icon: 'i-lucide-quote', color: 'success' },
+  sourceRequired: { label: 'You must name the source', icon: 'i-lucide-quote', color: 'warning' },
+  notOpen: { label: 'No open terms of use: ask the publisher', icon: 'i-lucide-ban', color: 'neutral' }
+} as const satisfies Record<string, UsageCondition>
+
+/**
+ * Terms of use as conditions with icons, like the terms of use of the old opendata.swiss. `code` is the short name of
+ * the opendata.swiss terms (Opendata OPEN, BY, ASK, BY ASK).
+ */
+export const licenseTerms: Record<License, { code?: string, conditions: UsageCondition[] }> = {
+  'terms_open': { code: 'Opendata OPEN', conditions: [usageConditions.nonCommercial, usageConditions.commercial, usageConditions.sourceFree] },
+  'terms_by': { code: 'Opendata BY', conditions: [usageConditions.nonCommercial, usageConditions.commercial, usageConditions.sourceRequired] },
+  'terms_ask': { code: 'Opendata ASK', conditions: [usageConditions.nonCommercial, usageConditions.commercialAsk, usageConditions.sourceFree] },
+  'terms_by_ask': { code: 'Opendata BY ASK', conditions: [usageConditions.nonCommercial, usageConditions.commercialAsk, usageConditions.sourceRequired] },
+  'cc-by-4.0': { code: 'CC BY 4.0', conditions: [usageConditions.nonCommercial, usageConditions.commercial, usageConditions.sourceRequired] },
+  'none': { conditions: [usageConditions.notOpen] }
 }
 
 export const periodicities: Record<Periodicity, VocabEntry> = {
@@ -222,14 +271,19 @@ export const signals = {
 } as const satisfies Record<string, VocabEntry>
 
 /**
- * Metadata quality rating according to the MQA thresholds of data.europa.eu (0–405 points).
+ * Metadata quality rating in three levels with traffic-light colours, as on data.gouv.fr ("Qualité des métadonnées",
+ * wish of the client, 9 December 2026): green good, orange fair, red poor. The thresholds are those of the European
+ * MQA of data.europa.eu (0–405 points); "Excellent" and "Good" of the MQA are merged into "Good". Every level has its
+ * own icon, so that the colour is not the only signal (WCAG 1.4.1).
  */
 export const qualityRatings = [
-  { min: 351, label: 'Excellent', color: 'success', meaning: 'The description is complete: you find everything you need to judge and use the data.' },
-  { min: 221, label: 'Good', color: 'info', meaning: 'The description is largely complete. A few details may be missing.' },
-  { min: 121, label: 'Sufficient', color: 'warning', meaning: 'Some information is missing, for example the terms of use, a contact or a description of the columns.' },
-  { min: 0, label: 'Bad', color: 'error', meaning: 'Important information is missing. Ask the publisher before you rely on the data.' }
-] as const satisfies { min: number, label: string, color: SemanticColor, meaning: string }[]
+  { value: 'good', min: 221, label: 'Good', color: 'success', icon: 'i-lucide-circle-check', meaning: 'The description is complete or nearly complete: you find what you need to judge and use the data.' },
+  { value: 'fair', min: 121, label: 'Fair', color: 'warning', icon: 'i-lucide-triangle-alert', meaning: 'Some information is missing, for example the terms of use, a contact or a description of the columns.' },
+  { value: 'poor', min: 0, label: 'Poor', color: 'error', icon: 'i-lucide-circle-x', meaning: 'Important information is missing. Ask the publisher before you rely on the data.' }
+] as const satisfies { value: string, min: number, label: string, color: SemanticColor, icon: string, meaning: string }[]
+
+/** Key of a quality level, used by the search filter `?quality=good,fair` */
+export type QualityLevel = typeof qualityRatings[number]['value']
 
 export const QUALITY_MAX = 405
 

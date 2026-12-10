@@ -78,9 +78,9 @@ export interface DatabaseSearchResult {
   pageSize: number
   rows: DatabaseSearchRow[]
   /** Counts with the other facet filters applied */
-  facets: Record<'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind', DatabaseFacetValue[]>
+  facets: Record<'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind' | 'quality', DatabaseFacetValue[]>
   /** Values that occur for the search text and the view, ignoring the facet filters */
-  options: Record<'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind', DatabaseFacetValue[]>
+  options: Record<'type' | 'access' | 'theme' | 'org' | 'level' | 'format' | 'space' | 'status' | 'kind' | 'quality', DatabaseFacetValue[]>
   fromDatabase: true
 }
 

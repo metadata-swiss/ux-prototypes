@@ -128,6 +128,20 @@ export function useCatalog() {
       ?? itemTypes[item.type].icon!
   }
 
+  /**
+   * Data models a dataset or API follows (dct:conformsTo and "uses" relations to entries of kind 'datastructure')
+   * that describe attributes. Used by the section "Data structure" and its sub-page /catalogue/<id>/structure.
+   */
+  function getLinkedDataModels(item: CatalogItem): CatalogItem[] {
+    const ids = new Set([
+      ...(item.conformsTo ?? []),
+      ...getRelations(item).filter(relation => relation.type === 'usesConcept').map(relation => relation.item.id)
+    ])
+    return [...ids]
+      .map(id => getItem(id))
+      .filter((entry): entry is CatalogItem => entry?.conceptKind === 'datastructure' && Boolean(entry.structure?.length))
+  }
+
   /** Showcases of an organisation: built by the organisation itself, or by others with its data */
   function getShowcasesForOrganization(organizationId: string) {
     const ids = new Set([organizationId, ...getChildOrganizations(organizationId).map(org => org.id)])
@@ -178,6 +192,7 @@ export function useCatalog() {
     getTypeLabel,
     getTypeIcon,
     getRelations,
+    getLinkedDataModels,
     getQualityRating,
     getAccessGroup,
     hasBrokenLink

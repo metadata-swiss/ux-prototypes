@@ -38,11 +38,13 @@ async function test(name, fn) {
  * Opens a file preview: clicks the button and waits for the dialog. A click right after navigating can land before
  * the page is hydrated and then does nothing, so the click is repeated (up to three times).
  */
+// The preview of a file is on the page of the distribution (team review, 9 December 2026): open it with the title link
 async function openPreview(page, name) {
   for (let attempt = 1; attempt <= 3; attempt++) {
-    await page.getByRole('button', { name }).first().click()
+    await page.getByRole('link', { name }).first().click()
     try {
-      await page.getByRole('dialog').first().waitFor({ timeout: 3000 })
+      await page.waitForURL(/\/distributions\//, { timeout: 3000 })
+      await page.getByRole('heading', { name: 'Preview' }).first().waitFor({ timeout: 5000 })
       return
     } catch {
       // not hydrated yet: try again
@@ -66,7 +68,7 @@ const page = await context.newPage()
 const consoleErrors = []
 page.on('console', (message) => {
   if (message.type() === 'error') {
-    consoleErrors.push(message.text().slice(0, 160))
+    consoleErrors.push(`${page.url()} → ${message.text().slice(0, 160)}`)
   }
 })
 page.on('pageerror', error => consoleErrors.push(`pageerror: ${error.message.slice(0, 160)}`))
@@ -127,8 +129,8 @@ try {
     await page.goto(`${BASE_URL}/search`, { waitUntil: 'domcontentloaded' })
     const totalCount = await page.locator('main').getByText(/^[\d'’]+ entries/).first().textContent()
     check('the whole catalogue is searched by default', Boolean(totalCount?.startsWith(swissNumber(allResults.total))), totalCount ?? '')
-    const wholeCatalogue = page.getByRole('button', { name: 'Whole catalogue' }).first()
-    check('"Whole catalogue" toggle is pressed by default', await wholeCatalogue.getAttribute('aria-pressed') === 'true')
+    const openDataOnly = page.getByRole('button', { name: 'Open data only' }).first()
+    check('"Open data only" toggle is off by default', await openDataOnly.getAttribute('aria-pressed') === 'false')
     check('access is a drop-down list in the filter bar', await page.getByRole('button', { name: 'Access', exact: true }).count() > 0)
     check('no advanced criteria: no time period', !(await page.getByText('Time period').count()))
 
@@ -173,9 +175,9 @@ try {
   await test('Detail page of a curated entry', async () => {
     await page.goto(`${BASE_URL}/catalogue/ds-charging-stations`, { waitUntil: 'domcontentloaded' })
     check('title is shown', await expectText(page, 'Charging stations for electric vehicles'))
-    check('"Can I use this data?" is shown', await expectText(page, 'Can I use this data?'))
+    check('"Data usage" is shown', await expectText(page, 'Data usage'))
     check('data access is shown', await expectText(page, 'Data access'))
-    check('map preview is shown', await expectText(page, 'Schematic map'))
+    check('downloads say that their page has a preview', await expectText(page, 'Preview on its page'))
   })
 
   await test('Detail page of an imported entry', async () => {
@@ -200,11 +202,14 @@ try {
     check('list is shown', await expectText(page, 'Federal Statistical Office'))
     check('organisation list totals match published database records', await expectText(page, `${swissNumber(stats.organisations)} organisations`) && await expectText(page, `${swissNumber(stats.total)} entries`))
     await page.goto(`${BASE_URL}/organisations/fso`, { waitUntil: 'domcontentloaded' })
-    check('detail page total includes its sub-unit entries', await expectText(page, `Entries (${swissNumber(ownCount + childCount)})`))
+    check('detail page total includes its sub-unit entries', await expectText(page, `Show all ${swissNumber(ownCount + childCount)} entries`))
     const ownCountText = await page.locator('dt').filter({ hasText: 'Entries of this unit' }).locator('xpath=following-sibling::dd[1]').textContent()
     check('detail page own count matches the organisation list', ownCountText?.trim() === swissNumber(ownCount), `expected ${swissNumber(ownCount)}, got ${ownCountText?.trim()}`)
     check('detail page count tiles link to a search that includes its sub-unit', await page.locator('a[href^="/search?org=fso,fso-poku&type="]').count() > 0)
-    check('detail page entries are paginated', await expectText(page, `Showing 1–10 of ${swissNumber(ownCount + childCount)}`))
+    // Team review, 9 December 2026: no list of entries, but a link to the filtered search and all six resource types
+    check('detail page links to the filtered search', await page.locator('a[href="/search?org=fso,fso-poku"]').count() > 0)
+    check('detail page shows all six resource types', await expectText(page, 'Data models') && await expectText(page, 'Mapping tables'))
+    check('detail page shows the logo', await page.locator('img[alt="Logo: Federal Statistical Office"]').count() > 0)
   })
 
   await test('Organisation network', async () => {
@@ -387,21 +392,6 @@ try {
     await page.getByRole('button', { name: 'Save search' }).click()
     await page.waitForTimeout(1200)
     check('search is saved', await expectText(page, 'Search saved'))
-
-    // Add two entries to the comparison from the result cards
-    const compareButtons = page.locator('button[aria-label^="Compare:"]')
-    const available = await compareButtons.count()
-    check('result cards offer a comparison', available > 1, `found ${available}`)
-    if (available > 1) {
-      await compareButtons.nth(0).click()
-      await page.waitForTimeout(700)
-      await compareButtons.nth(1).click()
-      await page.waitForTimeout(700)
-      await page.goto(`${BASE_URL}/compare`, { waitUntil: 'networkidle' })
-      await page.waitForTimeout(1200)
-      check('comparison shows the entries', await expectText(page, 'Compare entries'))
-      check('differences are highlighted', await expectText(page, 'Highlighted rows differ'))
-    }
   })
 
   await test('Scenario runner', async () => {
@@ -493,12 +483,18 @@ try {
     check('version history is shown', await expectText(page, 'Version history'))
     await page.goto(`${BASE_URL}/catalogue/map-municipality-changes`, { waitUntil: 'networkidle' })
     check('mapping table shows old and new values', await expectText(page, 'Old value'))
+    await page.goto(`${BASE_URL}/catalogue/ds-charging-stations`, { waitUntil: 'networkidle' })
+    check('the hero shows the metadata quality as a traffic light', await page.getByRole('link', { name: /^Metadata quality: (Good|Fair|Poor)/ }).count() === 1)
     await page.goto(`${BASE_URL}/catalogue/ds-charging-stations/distributions/d1`, { waitUntil: 'networkidle' })
     check('distribution page shows its metadata', await expectText(page, 'About this download'))
+    // A real mouse click on the arrow left of the title (it was once covered by the page header, 10 December 2026)
+    await page.getByRole('link', { name: 'Back to the entry' }).click()
+    await page.waitForURL(/\/catalogue\/ds-charging-stations#data-access$/, { timeout: 5000 }).catch(() => {})
+    check('the arrow left of the title leads back to the entry', page.url().endsWith('/catalogue/ds-charging-stations#data-access'))
 
     // Sub-resource pages ("embedded subpages", team workshop November 2026): own page, path in the breadcrumb, back link
     await page.goto(`${BASE_URL}/catalogue/dstruct-charging-station/structure`, { waitUntil: 'networkidle' })
-    check('data structure sub-page lists the attributes', await expectText(page, 'Attributes (') && await expectText(page, 'Back to the entry'))
+    check('data structure sub-page lists the attributes', await expectText(page, 'Attributes (') && await page.getByRole('link', { name: 'Back to the entry' }).count() === 1)
     await page.goto(`${BASE_URL}/catalogue/cl-municipality-numbers/codes`, { waitUntil: 'networkidle' })
     check('codes sub-page shows the codes and the total', await expectText(page, 'Winterthur') && await expectText(page, 'of 2\'110 codes'))
     await page.getByRole('textbox', { name: 'Filter codes' }).fill('bern')
@@ -530,66 +526,45 @@ try {
 
     // Preview of one file before downloading (FR-07): table for CSV files, map for geodata
     await page.goto(`${BASE_URL}/catalogue/ds-be-tree-register`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Tree locations \(table\)/)
+    await openPreview(page, /^Tree locations \(table\)/)
     await page.waitForTimeout(300)
     check('CSV preview shows the first rows', await expectText(page, 'First 6 of 24\'318 rows'))
     await page.getByLabel('Filter the preview rows').fill('oak')
     await page.waitForTimeout(300)
-    check('preview rows can be filtered', await expectText(page, 'English oak') && await page.getByRole('dialog').getByText('Ginkgo biloba').count() === 0)
-    await page.keyboard.press('Escape')
+    check('preview rows can be filtered', await expectText(page, 'English oak') && await page.locator('main').getByText('Ginkgo biloba').count() === 0)
     await page.goto(`${BASE_URL}/catalogue/ds-localities-postcodes`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Locality boundaries \(shapefile\)/)
+    await openPreview(page, /^Locality boundaries/)
     await page.waitForTimeout(300)
     check('geodata preview offers the swisstopo map', await expectText(page, 'Load interactive map'))
     check('the external map is not loaded before the click', await page.locator('iframe[src*="map.geo.admin.ch"]').count() === 0)
-    await page.keyboard.press('Escape')
     // Other file types: first page of a PDF, files in an archive, content of an XML file
     await page.goto(`${BASE_URL}/catalogue/ds-traffic-counts`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Annual report on traffic development/)
+    await openPreview(page, /^Annual report on traffic development/)
     await page.waitForTimeout(300)
     check('PDF preview shows the first page and the contents', await expectText(page, 'Page 1 of 36') && await expectText(page, 'Congestion hours'))
-    await page.keyboard.press('Escape')
     await page.goto(`${BASE_URL}/catalogue/ds-public-transport-timetable`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Timetable 2026/)
+    await openPreview(page, /^Timetable 2026/)
     await page.waitForTimeout(300)
     check('archive preview lists the files inside', await expectText(page, '7 files in the archive') && await expectText(page, 'First rows of stops.txt'))
-    await page.keyboard.press('Escape')
-    await page.goto(`${BASE_URL}/catalogue/cl-municipality-numbers`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview List of municipalities \(content\)/)
+    // Two files share the title "List of municipalities": the XML file is d2
+    await page.goto(`${BASE_URL}/catalogue/cl-municipality-numbers/distributions/d2`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(300)
     check('XML preview shows the content of the file', await expectText(page, '<?xml version'))
-    await page.keyboard.press('Escape')
     // Excel files show their sheet, not a CSV separator; a file with other content shows its own rows
     await page.goto(`${BASE_URL}/catalogue/ds-tax-burden`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Tax burden 2025 \(Excel\)/)
+    await openPreview(page, /^Tax burden 2025/)
     await page.waitForTimeout(300)
-    check('Excel preview has no CSV separator', !(await page.getByRole('dialog').getByText('Separator').count()))
-    await page.keyboard.press('Escape')
+    check('Excel preview has no CSV separator', !(await page.locator('main').getByText('Separator').count()))
     await page.goto(`${BASE_URL}/catalogue/ds-weather-stations`, { waitUntil: 'networkidle' })
-    await openPreview(page, /Preview Historical time series/)
+    await openPreview(page, /^Historical time series/)
     await page.waitForTimeout(300)
     check('a file with other content shows its own rows', await expectText(page, '1864-01-01'))
-    await page.keyboard.press('Escape')
-    // The external map is loaded again only after a new click when the panel is reopened
+    // On the entry there is no preview any more, only the link to the page of the distribution
     await page.goto(`${BASE_URL}/catalogue/ds-localities-postcodes`, { waitUntil: 'networkidle' })
-    const shapefile = page.getByRole('button', { name: /Preview Locality boundaries \(shapefile\)/ })
-    await shapefile.click()
-    await page.waitForTimeout(700)
-    await page.getByRole('button', { name: 'Load interactive map' }).click()
-    await page.waitForTimeout(300)
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(500)
-    await shapefile.click()
-    await page.waitForTimeout(700)
-    check('reopening the preview does not load the external map', await page.locator('iframe[src*="map.geo.admin.ch"]').count() === 0)
-    await page.keyboard.press('Escape')
-    // On the distribution page the panel does not link to the page itself
+    check('the entry has no preview button', await page.getByRole('button', { name: /^Preview / }).count() === 0)
+    check('the entry has no preview section', await page.locator('section#preview').count() === 0)
     await page.goto(`${BASE_URL}/catalogue/ds-localities-postcodes/distributions/d1`, { waitUntil: 'networkidle' })
-    check('distribution page shows the preview on the page (table or map)', await page.getByRole('heading', { name: 'Preview' }).count() > 0 && (await page.getByRole('region', { name: 'First rows of the file' }).count() > 0 || await page.getByText('Schematic map').count() > 0))
-    await page.getByRole('button', { name: 'Open the full preview' }).click()
-    await page.waitForTimeout(700)
-    check('preview on the distribution page has no link to itself', !(await page.getByRole('dialog').getByRole('link', { name: 'File details' }).count()))
-    await page.keyboard.press('Escape')
+    check('distribution page shows the preview on the page', await page.getByRole('heading', { name: 'Preview' }).count() > 0)
     // APIs have their own page and no file preview
     await page.goto(`${BASE_URL}/catalogue/api-geoadmin`, { waitUntil: 'networkidle' })
     check('APIs have no file preview', await page.getByRole('button', { name: /^Preview / }).count() === 0)
@@ -609,6 +584,21 @@ try {
     await page.goto(`${BASE_URL}/showcases/sc-charging-map`, { waitUntil: 'networkidle' })
     check('showcase detail lists the data used', await expectText(page, 'Data used (2)'))
     check('comments are shown', await expectText(page, 'Comments ('))
+    // Team review E21: the real showcase "Weg der Vielfalt" with picture, video and the real dataset
+    await page.goto(`${BASE_URL}/showcases`, { waitUntil: 'networkidle' })
+    check('the showcase list shows pictures', await page.locator('img[src="/showcases/weg-der-vielfalt.jpg"]').count() > 0)
+    await page.goto(`${BASE_URL}/showcases/sc-weg-der-vielfalt`, { waitUntil: 'networkidle' })
+    check('the real showcase has use cases', await expectText(page, 'Concrete use cases'))
+    check('the real showcase has a demo video', await page.locator('video source[src="/showcases/weg-der-vielfalt-demo.webm"]').count() === 1)
+    check('the real showcase lists its real dataset', await expectText(page, 'Weg der Vielfalt Stadt St.Gallen'))
+  })
+
+  await test('Metadata quality filter', async () => {
+    // Wish of the client (9 December 2026): the three quality levels as a search filter
+    await page.goto(`${BASE_URL}/search?quality=poor`, { waitUntil: 'networkidle' })
+    check('the quality filter is shown', await page.locator('[aria-label^="Metadata quality"]').count() === 1)
+    check('the selected level is shown as a chip', await expectText(page, 'Quality: Poor'))
+    check('every result has the selected level', await page.getByText('Metadata quality: Good').count() === 0 && await page.getByText('Metadata quality: Fair').count() === 0)
   })
 
   await test('Decisions E10 and E11', async () => {
@@ -663,12 +653,11 @@ try {
     check('visitors from a search engine get a hint', await expectText(page, 'Welcome to metadata.swiss'))
 
     // FR-47: column profile in the file preview
-    await openPreview(page, /Preview Directory of localities/)
+    await openPreview(page, /^Directory of localities/)
     await page.waitForTimeout(300)
     await page.getByRole('tab', { name: 'Profile' }).click()
     await page.waitForTimeout(300)
     check('file preview profiles the columns', await expectText(page, 'Different values'))
-    await page.keyboard.press('Escape')
 
     // Finding 4: code examples on the distribution page
     await page.goto(`${BASE_URL}/catalogue/ds-charging-stations/distributions/d1`, { waitUntil: 'networkidle' })
@@ -688,7 +677,7 @@ try {
     // Research variants (cookie, set on /test-session)
     await context.addCookies([{ name: 'md-variants', value: encodeURIComponent(JSON.stringify({ quality: 'level', entryForm: 'single', accessHelp: 'explained' })), url: BASE_URL }])
     await page.goto(`${BASE_URL}/catalogue/ds-charging-stations`, { waitUntil: 'networkidle' })
-    check('quality variant "level only" hides the points', !(await page.getByText('of 405 points').count()) && await expectText(page, 'The description is largely complete'))
+    check('quality variant "level only" hides the points', !(await page.getByText('of 405 points').count()) && await expectText(page, 'The description is complete or nearly complete'))
     check('access variant explains the badge', await expectText(page, 'free to use under the terms of use'))
     await context.addCookies([{ name: 'md-role', value: 'luna', url: BASE_URL }])
     await page.goto(`${BASE_URL}/publish/new`, { waitUntil: 'networkidle' })
@@ -735,7 +724,7 @@ try {
     // The entry form has fields for each chosen official language
     await context.addCookies([{ name: 'md-role', value: 'luna', url: BASE_URL }])
     await page.goto(`${BASE_URL}/publish/entries/ds-be-school-locations`, { waitUntil: 'networkidle' })
-    check('the form has title and description fields per language', await expectText(page, 'Title (French)') && await expectText(page, 'Description (German)'))
+    check('the form has title and description fields per language', await expectText(page, 'Title (French, optional)') && await expectText(page, 'Description (German, optional)'))
   })
 
   await test('Global content language and real records of the Canton of Bern (20 November 2026)', async () => {

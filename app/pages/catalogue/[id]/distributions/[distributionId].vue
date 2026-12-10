@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
 import { conceptKinds, fieldLabels, languages as languageLabels, licenses, linkStatuses, resourceIcons } from '~/data/vocabularies'
 
 // Distribution detail page (UX brief, scope "distribution detail page"; dataset detail v8: full metadata per
 // distribution). Shows one file or access address of an entry with its own metadata and link status.
 // Team workshop (November 2026): an "embedded subpage" of the entry (CatalogSubpage, the same frame as the other
-// sub-resources) with a placeholder for the preview – map or table – directly on the page. The full preview
-// (all views, filter, profile) still opens in the panel on the right.
+// sub-resources). Team review, 9 December 2026: the full preview (all views, filter, profile) is part of this page;
+// it is the only place where a file can be previewed (no pop-up on the entry, no panel).
 definePageMeta({ layout: 'portal' })
 
 const route = useRoute()
@@ -22,11 +21,9 @@ if (!baseItem.distributions.some(entry => entry.id === distributionId) && !mockI
 
 useSeoMeta({ title: () => `${distribution.value?.title ?? 'Download'} – ${item.value.title}` })
 
-const license = computed(() => item.value.license !== 'none' ? licenses[item.value.license] : undefined)
 const status = computed(() => distribution.value ? linkStatuses[distribution.value.linkStatus] : undefined)
 // Preview before downloading (FR-07): table for CSV files, map for geodata
 const filePreview = computed(() => distribution.value ? getFilePreview(item.value, distribution.value) : undefined)
-const previewOpen = ref(false)
 const structures = computed(() => getRelations(item.value).filter(relation => relation.type === 'usesConcept' && relation.item.conceptKind === 'datastructure').map(relation => relation.item))
 const others = computed(() => item.value.distributions.filter(entry => entry.id !== distributionId))
 
@@ -41,44 +38,10 @@ const rows = computed(() => {
     { label: fieldLabels.encoding, value: entry.encoding },
     { label: fieldLabels.languages, value: entry.language ? languageLabels[entry.language].label : item.value.languages.map(code => languageLabels[code].label).join(', ') },
     { label: fieldLabels.firstPublished, value: entry.issued ? formatDate(entry.issued) : undefined },
-    { label: 'Terms of use', value: license.value?.label ?? 'See the entry' },
+    // Shown as icons (CatalogLicenseIcons), like in the hero of the entry
+    { label: 'Terms of use', value: item.value.license !== 'none' ? licenses[item.value.license].label : 'See the entry', license: item.value.license !== 'none' },
     { label: fieldLabels.address, value: entry.url }
   ].filter(row => row.value)
-})
-
-// --- preview on the page ----------------------------------------------------------------------------
-/** Number of rows shown on the page; the panel shows all rows of the preview with a filter */
-const INLINE_ROWS = 5
-
-type Row = Record<string, string | number | null>
-
-const inlineTable = computed(() => filePreview.value?.table)
-const inlineColumns = computed<TableColumn<Row>[]>(() => (inlineTable.value?.columns ?? []).map(column => ({
-  accessorKey: column.key,
-  header: column.label,
-  cell: ({ row }) => {
-    const value = row.getValue(column.key)
-    return value === null || value === undefined || value === '' ? '–' : String(value)
-  }
-})))
-/** Geodata with a schematic map: the map comes first, as it shows the content best */
-const inlineMap = computed(() => filePreview.value?.map ? item.value.mapPreview : undefined)
-/** Other kinds of preview (text, document, archive, file) are only named here and open in the panel */
-const otherPreviewLabel = computed(() => {
-  const preview = filePreview.value
-  if (!preview || inlineMap.value || inlineTable.value) {
-    return undefined
-  }
-  if (preview.text) {
-    return 'the first lines of the file'
-  }
-  if (preview.document) {
-    return 'the first page and the contents'
-  }
-  if (preview.archive) {
-    return 'the files in the archive'
-  }
-  return preview.media || preview.map ? 'the file itself' : undefined
 })
 
 const headerLinks = computed(() => distribution.value && distribution.value.linkStatus !== 'broken'
@@ -109,7 +72,6 @@ const headerLinks = computed(() => distribution.value && distribution.value.link
     :title="distribution.title"
     :description="distribution.description ?? `A download of “${item.title}”.`"
     :icon="resourceIcons.distribution"
-    kind="Download"
     back-anchor="data-access"
     :links="headerLinks"
   >
@@ -142,47 +104,12 @@ const headerLinks = computed(() => distribution.value && distribution.value.link
       />
     </template>
 
-    <!-- Preview on the page (team workshop: "placeholder for preview (map or table)", no pop-up needed to see it) -->
+    <!-- The whole preview on the page: table, profile, map, content … as tabs (FR-07) -->
     <section v-if="filePreview" aria-labelledby="distribution-preview" class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="distribution-preview" class="text-lg font-semibold text-highlighted">
-          Preview
-        </h2>
-        <UButton
-          label="Open the full preview"
-          icon="i-lucide-panel-right-open"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          @click="previewOpen = true"
-        />
-      </div>
-
-      <CatalogMapPreview v-if="inlineMap" :map="inlineMap" />
-
-      <template v-else-if="inlineTable">
-        <p class="text-sm text-muted">
-          First {{ Math.min(INLINE_ROWS, inlineTable.rows.length) }} rows<template v-if="inlineTable.totalRows">
-            of {{ formatNumber(inlineTable.totalRows) }}
-          </template> · {{ inlineTable.columns.length }} columns
-        </p>
-        <UTable
-          tabindex="0"
-          role="region"
-          aria-label="First rows of the file"
-          :data="inlineTable.rows.slice(0, INLINE_ROWS)"
-          :columns="inlineColumns"
-          class="rounded-lg border border-default"
-        />
-      </template>
-
-      <!-- Placeholder: the other kinds of preview are shown in the panel -->
-      <div v-else class="flex items-start gap-3 rounded-lg border border-dashed border-accented p-4 text-sm">
-        <UIcon name="i-lucide-eye" class="mt-0.5 size-5 shrink-0 text-muted" />
-        <p class="text-muted">
-          The full preview shows {{ otherPreviewLabel ?? 'the content of the file' }}.
-        </p>
-      </div>
+      <h2 id="distribution-preview" class="text-lg font-semibold text-highlighted">
+        Preview
+      </h2>
+      <CatalogFilePreview :item="item" :distribution="distribution" />
     </section>
 
     <!-- Placeholder when there is nothing to preview (prototype: map or table appear here once available) -->
@@ -207,19 +134,15 @@ const headerLinks = computed(() => distribution.value && distribution.value.link
           <dt class="font-medium text-toned">
             {{ row.label }}
           </dt>
-          <dd class="min-w-0 break-all text-muted">
+          <dd v-if="row.license" class="min-w-0">
+            <CatalogLicenseIcons :license="item.license" :to="`/catalogue/${item.id}#data-usage`" />
+          </dd>
+          <dd v-else class="min-w-0 break-all text-muted">
             {{ row.value }}
           </dd>
         </template>
       </dl>
     </section>
-
-    <CatalogFilePreview
-      v-model:open="previewOpen"
-      :item="item"
-      :distribution="distribution"
-      hide-details-link
-    />
 
     <!-- Copyable examples (USER-RESEARCH finding 4: access with one click, wish for API access) -->
     <section

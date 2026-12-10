@@ -36,7 +36,6 @@ const defaultPages = [
   ['search-database', '/search?q=wald', 'public'],
   ['home-ai', '/?ai', 'public', 'metadata', 'ai'],
   ['search-ai', '/search?q=Is there an API for companies?', 'public', 'metadata', 'ai'],
-  ['compare', '/compare', 'public'],
   // An imported record; the id changes when the opendata.swiss snapshot is refreshed
   ['catalogue-imported', '/catalogue/odsn-bodenkartierung-der-waldflachen-teilgebiet', 'public'],
   ['organisations', '/organisations', 'public'],
@@ -87,6 +86,7 @@ const defaultPages = [
   ['subpage-channel', '/catalogue/ps-report-a-move/channels/online', 'public'],
   ['series', '/series/series-crime', 'public'],
   ['showcase-detail', '/showcases/sc-charging-map', 'public'],
+  ['showcase-detail-real', '/showcases/sc-weg-der-vielfalt', 'public'],
   ['showcases-filtered', '/showcases?type=application', 'public'],
   ['account', '/account', 'christina'],
   ['account-favourites', '/account/favourites', 'christina'],

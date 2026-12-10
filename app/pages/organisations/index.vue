@@ -78,7 +78,8 @@ const allOrganizations = computed(() => {
       website: '',
       description: undefined as string | undefined,
       parentId: undefined as string | undefined,
-      initials: id.slice(0, 2).toUpperCase()
+      initials: id.slice(0, 2).toUpperCase(),
+      logo: undefined as string | undefined
     }))
   return [...organizations, ...extra]
 })
@@ -154,16 +155,14 @@ const totalEntries = computed(() => databaseStats.value?.total
         <UButton
           label="List"
           icon="i-lucide-list"
-          :color="view === 'list' ? 'primary' : 'neutral'"
-          :variant="view === 'list' ? 'soft' : 'outline'"
+          v-bind="toggleButtonProps(view === 'list')"
           :aria-pressed="view === 'list'"
           @click="view = 'list'"
         />
         <UButton
           label="Network"
           icon="i-lucide-network"
-          :color="view === 'network' ? 'primary' : 'neutral'"
-          :variant="view === 'network' ? 'soft' : 'outline'"
+          v-bind="toggleButtonProps(view === 'network')"
           :aria-pressed="view === 'network'"
           @click="view = 'network'"
         />
@@ -176,7 +175,21 @@ const totalEntries = computed(() => databaseStats.value?.total
       <UCard v-for="org in groups" :key="org.id">
         <div class="flex flex-col gap-4">
           <div class="flex items-start gap-3">
-            <UAvatar :alt="org.initials ?? org.shortName" :text="org.initials ?? org.shortName" size="lg" />
+            <!-- Logo (team review, 9 December 2026); without one the neutral sample picture (10 December 2026) -->
+            <div class="flex h-12 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm">
+              <img
+                v-if="org.logo"
+                :src="org.logo"
+                alt=""
+                class="max-h-full max-w-full object-contain"
+              >
+              <img
+                v-else
+                :src="SAMPLE_IMAGE"
+                alt=""
+                class="size-full object-cover"
+              >
+            </div>
             <div class="min-w-0 flex-1">
               <ULink :to="`/organisations/${org.id}`" class="font-semibold text-highlighted hover:underline">
                 {{ org.name }}

@@ -46,7 +46,6 @@ const usedBy = computed(() => getRelations(item.value).filter(relation => relati
     :title="`Codes of ${item.title}`"
     :description="`The values of this ${kind.label.toLowerCase()}: a code and its label.`"
     :icon="kind.icon!"
-    kind="Codes"
     back-anchor="content"
   >
     <section aria-labelledby="codes-title" class="flex flex-col gap-3">

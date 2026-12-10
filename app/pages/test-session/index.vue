@@ -85,7 +85,7 @@ function reset() {
 
     <UCard class="mt-6">
       <div class="flex flex-col gap-4">
-        <UFormField label="Session code" hint="Letters, digits and dashes, e.g. T3 or PILOT-2">
+        <UFormField label="Session code" description="Letters, digits and dashes, e.g. T3 or PILOT-2.">
           <UInput
             v-model="input"
             placeholder="T3"

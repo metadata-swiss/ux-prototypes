@@ -34,7 +34,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Daily',
     mockAccount: { id: 'U01', organizationId: 'fso', role: 'catalog-admin' },
     prototypeRole: 'jim',
-    avatar: { src: '/avatars/u011.jpg', alt: 'Portrait of Jim' },
+    avatar: { src: '/avatars/persona-jim.jpg', alt: 'Illustration of Jim' },
     quotes: [
       'I ensure that the platform runs reliably and that the different user groups can use the functions they need – such as harvesting or delegated management – easily and as required.',
       'I take up requests and suggestions for improvement from users and coordinate their implementation together with the technical team.',
@@ -146,7 +146,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Occasional (monthly to quarterly)',
     mockAccount: { id: 'U02', organizationId: 'canton-be', role: 'data-steward' },
     prototypeRole: 'luna',
-    avatar: { src: '/avatars/u002.jpg', alt: 'Portrait of Luna' },
+    avatar: { src: '/avatars/persona-luna.jpg', alt: 'Illustration of Luna' },
     quotes: [
       'I know my data and its specialist value very well. Technical terms, metadata standards or new tools sometimes make me unsure. That is why I want a platform that guides me step by step through describing and publishing my data.',
       'I want to publish my data without having to deal with the technical details of the platform.'
@@ -252,7 +252,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Regular (daily to at least weekly)',
     mockAccount: { id: 'U03', organizationId: 'canton-be', role: 'publisher-admin' },
     prototypeRole: 'denise',
-    avatar: { src: '/avatars/u004.jpg', alt: 'Portrait of Denise' },
+    avatar: { src: '/avatars/persona-denise.jpg', alt: 'Illustration of Denise' },
     quotes: [
       'Efficient management and maintenance of a large number of datasets is my priority. Automation should reduce routine tasks and create room for data quality and added value.',
       'I want to make sure that the datasets of my organisation are published efficiently and kept up to date.',
@@ -359,7 +359,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Occasional; daily while preparing reports, presentations and publications',
     mockAccount: { id: 'U04', role: 'data-user' },
     prototypeRole: 'public',
-    avatar: { src: '/avatars/u003.jpg', alt: 'Portrait of Hannes' },
+    avatar: { src: '/avatars/persona-hannes.jpg', alt: 'Illustration of Hannes' },
     quotes: [
       'I want to find and understand relevant information quickly.',
       'An overview is usually enough for me. I often lack the time or specialist knowledge for deeper analyses.',
@@ -466,7 +466,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Occasional; daily while preparing reports, presentations and publications',
     mockAccount: { id: 'U05', role: 'data-user' },
     prototypeRole: 'christina',
-    avatar: { src: '/avatars/u005.jpg', alt: 'Portrait of Christina' },
+    avatar: { src: '/avatars/persona-christina.jpg', alt: 'Illustration of Christina' },
     quotes: [
       'For sound analyses I need current, reliable data as well as meaningful metadata and specialist context.',
       'Linkability, traceable documentation and data quality are just as important to me as the data itself.',
@@ -576,7 +576,7 @@ export const personas: Persona[] = [
     interactionFrequency: 'Frequent to daily as part of development, integration and maintenance tasks',
     mockAccount: { id: 'U06', role: 'data-user' },
     prototypeRole: 'public',
-    avatar: { src: '/avatars/u013.jpg', alt: 'Portrait of Jason' },
+    avatar: { src: '/avatars/persona-jason.jpg', alt: 'Illustration of Jason' },
     quotes: [
       'I need stable APIs through which I can obtain current data reliably.',
       'For integration it must be clearly documented which data is provided through which data services and data schemas.',
@@ -676,7 +676,7 @@ export const personas: Persona[] = [
     dataLiteracy: { level: 'expert', label: 'Expert (machine)' },
     platformAccess: 'MCP clients and the metadata.swiss API; can create or update metadata within submitter rights',
     interactionFrequency: 'On every data question or automated task in an agentic workflow',
-    avatar: { icon: 'i-lucide-bot', alt: 'Icon of an AI agent' },
+    avatar: { src: '/avatars/persona-claudine.jpg', alt: 'Illustration of an AI agent: hands typing on a keyboard in front of a screen' },
     quotes: [
       'I need structured metadata and unambiguous semantics so that I can select the right data source reliably.'
     ],

@@ -11,11 +11,13 @@ export interface PrototypeVariants {
   entryForm: 'wizard' | 'single'
   /** Is "public / restricted / non-public" understood without an explanation? */
   accessHelp: 'badge' | 'explained'
+  /** Is the table of contents of a detail page easier to use on the right or on the left? (team review, 9 December 2026) */
+  tocPosition: 'right' | 'left'
 }
 
 export const VARIANTS_COOKIE = 'md-variants'
 
-export const defaultVariants: PrototypeVariants = { quality: 'points', entryForm: 'wizard', accessHelp: 'badge' }
+export const defaultVariants: PrototypeVariants = { quality: 'points', entryForm: 'wizard', accessHelp: 'badge', tocPosition: 'right' }
 
 export const variantOptions = {
   quality: {
@@ -42,6 +44,14 @@ export const variantOptions = {
       { value: 'badge', label: 'Badge only', description: 'Label with a help icon' },
       { value: 'explained', label: 'Badge with explanation', description: 'A short sentence next to the label' }
     ]
+  },
+  tocPosition: {
+    label: 'Table of contents on detail pages',
+    question: 'Do users find their way better with the table of contents on the right or on the left?',
+    options: [
+      { value: 'right', label: 'Right', description: 'Table of contents right of the text (default)' },
+      { value: 'left', label: 'Left', description: 'The table of contents left of the text; also with ?toc=left on a detail page' }
+    ]
   }
 } as const
 
@@ -50,13 +60,14 @@ function normalise(value: unknown): PrototypeVariants {
   return {
     quality: ['points', 'level', 'hidden'].includes(raw.quality as string) ? raw.quality! : defaultVariants.quality,
     entryForm: ['wizard', 'single'].includes(raw.entryForm as string) ? raw.entryForm! : defaultVariants.entryForm,
-    accessHelp: ['badge', 'explained'].includes(raw.accessHelp as string) ? raw.accessHelp! : defaultVariants.accessHelp
+    accessHelp: ['badge', 'explained'].includes(raw.accessHelp as string) ? raw.accessHelp! : defaultVariants.accessHelp,
+    tocPosition: ['right', 'left'].includes(raw.tocPosition as string) ? raw.tocPosition! : defaultVariants.tocPosition
   }
 }
 
-/** Short text for test events, e.g. "quality=level, entryForm=single, accessHelp=badge" */
+/** Short text for test events, e.g. "quality=level, entryForm=single, accessHelp=badge, tocPosition=right" */
 export function describeVariants(variants: PrototypeVariants) {
-  return `quality=${variants.quality}, entryForm=${variants.entryForm}, accessHelp=${variants.accessHelp}`
+  return `quality=${variants.quality}, entryForm=${variants.entryForm}, accessHelp=${variants.accessHelp}, tocPosition=${variants.tocPosition}`
 }
 
 export function usePrototypeVariants() {

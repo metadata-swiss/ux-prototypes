@@ -1248,6 +1248,7 @@ export const catalog: CatalogItem[] = [
       totalRows: 1046,
       delimiter: ';'
     },
+    conformsTo: ['dmodel-school-location'],
     relations: [],
     qualityScore: 230,
     source: 'manual',
@@ -2082,6 +2083,265 @@ export const catalog: CatalogItem[] = [
     source: 'manual',
     views: 2870,
     downloads: 940
+  },
+
+  // Data models and mapping tables (team review, 9 December 2026: "add mapping tables and models to see how it looks
+  // when all resources are documented"). Fictional entries; the eCH standards they refer to are real.
+  {
+    id: 'dmodel-postal-address',
+    type: 'concept',
+    conceptKind: 'datastructure',
+    title: 'Postal address (based on eCH-0010)',
+    description: 'Reusable data model for Swiss postal addresses of persons and organisations: street, house number, postcode, locality and country. Datasets and interfaces that contain addresses can follow it instead of defining their own fields.',
+    publisherId: 'fso',
+    themeIds: ['administration', 'statistical-basis'],
+    keywords: ['data model', 'address', 'eCH-0010', 'postcode', 'interoperability'],
+    languages: ['de', 'fr', 'it', 'en'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_open',
+    spatial: 'Switzerland',
+    periodicity: 'irregular',
+    issued: '2019-03-01',
+    modified: '2026-05-12',
+    contactPoint: { name: 'FSO, Interoperability Service (I14Y)', email: 'i14y@bfs.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'standard',
+    version: '8.0.0',
+    versionHistory: [
+      { version: '8.0.0', date: '2026-05-12', change: 'major', note: 'Follows version 8 of eCH-0010. The address line "c/o" is now a field of its own.' },
+      { version: '7.1.0', date: '2023-02-20', change: 'minor', note: 'New optional field "dwelling_number".' },
+      { version: '7.0.0', date: '2019-03-01', change: 'major', note: 'First version on the platform.' }
+    ],
+    structure: [
+      { name: 'care_of', label: 'Care of (c/o)', dataType: 'Text', required: false, description: 'Name of the person or organisation at whose address the addressee lives.' },
+      { name: 'street', label: 'Street', dataType: 'Text', required: true, description: 'Name of the street or square.' },
+      { name: 'house_number', label: 'House number', dataType: 'Text', required: false, description: 'Number of the building, with an addition such as "a" if there is one.' },
+      { name: 'dwelling_number', label: 'Dwelling number', dataType: 'Text', required: false, description: 'Number of the dwelling within the building.' },
+      { name: 'postcode', label: 'Postcode', dataType: 'Code', required: true, description: 'Four-digit Swiss postcode, or the postcode of the foreign country.' },
+      { name: 'locality', label: 'Locality', dataType: 'Text', required: true, description: 'Postal name of the locality.' },
+      { name: 'municipality_number', label: 'Municipality', dataType: 'Code', required: false, description: 'FSO municipality number, if the address is in Switzerland.', conceptId: 'cl-municipality-numbers' },
+      { name: 'country', label: 'Country', dataType: 'Code', required: true, description: 'Country as a two-letter ISO code.' }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Data model (SHACL)', format: 'RDF', url: 'https://data.example.ch/i14y/postal-address.ttl', size: '12 KB', linkStatus: 'ok', lastChecked: checked },
+      { id: 'd2', title: 'Data model (JSON Schema)', format: 'JSON', url: 'https://data.example.ch/i14y/postal-address.json', size: '6 KB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'cl-municipality-numbers' }
+    ],
+    qualityScore: 320,
+    source: 'manual',
+    views: 3910,
+    downloads: 1520
+  },
+  {
+    id: 'dmodel-enterprise-identification',
+    type: 'concept',
+    conceptKind: 'datastructure',
+    title: 'Enterprise identification (based on eCH-0108)',
+    description: 'Reusable data model that identifies an enterprise in the same way everywhere: enterprise identification number (UID), name, legal form, economic activity and seat. Used by registers and statistics that exchange data about enterprises.',
+    publisherId: 'fso',
+    themeIds: ['national-economy', 'statistical-basis'],
+    keywords: ['data model', 'enterprise', 'UID', 'eCH-0108', 'legal form', 'once-only'],
+    languages: ['de', 'fr', 'it'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_open',
+    spatial: 'Switzerland',
+    periodicity: 'irregular',
+    issued: '2018-06-01',
+    modified: '2025-11-03',
+    contactPoint: { name: 'FSO, Business Register', email: 'uid@bfs.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'qualified',
+    version: '3.2.0',
+    versionHistory: [
+      { version: '3.2.0', date: '2025-11-03', change: 'minor', note: 'The economic activity refers to NOGA 2008 as a common data element.' },
+      { version: '3.0.0', date: '2018-06-01', change: 'major', note: 'First version on the platform.' }
+    ],
+    structure: [
+      { name: 'uid', label: 'Enterprise identification number (UID)', dataType: 'Identifier', required: true, description: 'UID in the form CHE-123.456.789.' },
+      { name: 'name', label: 'Name', dataType: 'Text', required: true, description: 'Name of the enterprise as entered in the UID register.' },
+      { name: 'legal_form', label: 'Legal form', dataType: 'Code', required: true, description: 'Legal form, e.g. 0106 = limited company (AG).' },
+      { name: 'noga_code', label: 'Economic activity', dataType: 'Code', required: false, description: 'Main economic activity according to NOGA 2008.', conceptId: 'nom-noga-2008' },
+      { name: 'seat_municipality', label: 'Seat', dataType: 'Code', required: true, description: 'FSO municipality number of the seat.', conceptId: 'cl-municipality-numbers' },
+      { name: 'status', label: 'Status', dataType: 'Code', required: true, description: 'Active, being deleted or deleted.' },
+      { name: 'valid_from', label: 'Valid from', dataType: 'Date', required: false, description: 'Date from which the information applies.' }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Data model (SHACL)', format: 'RDF', url: 'https://data.example.ch/i14y/enterprise-identification.ttl', size: '10 KB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'nom-noga-2008' },
+      { type: 'usesConcept', targetId: 'cl-municipality-numbers' }
+    ],
+    qualityScore: 290,
+    source: 'manual',
+    views: 2240,
+    downloads: 610
+  },
+  {
+    id: 'dmodel-school-location',
+    type: 'concept',
+    conceptKind: 'datastructure',
+    title: 'School location (cantonal data model)',
+    description: 'Data model for the locations of public schools in the Canton of Bern: school, level, languages of instruction and position. The cantonal school datasets follow it, so that maps and statistics can combine them.',
+    publisherId: 'canton-be-education',
+    themeIds: ['education'],
+    keywords: ['data model', 'school', 'location', 'Canton of Bern'],
+    languages: ['de', 'fr'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_by',
+    spatial: 'Canton of Bern',
+    periodicity: 'irregular',
+    issued: '2024-08-01',
+    modified: '2026-03-18',
+    contactPoint: { name: 'Canton of Bern, Education and Culture', email: 'geodaten.bkd@be.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'recorded',
+    version: '1.1.0',
+    versionHistory: [
+      { version: '1.1.0', date: '2026-03-18', change: 'minor', note: 'New optional field "language_of_instruction" for bilingual schools.' },
+      { version: '1.0.0', date: '2024-08-01', change: 'major', note: 'First version.' }
+    ],
+    structure: [
+      { name: 'school_id', label: 'School identifier', dataType: 'Identifier', required: true, description: 'Identifier of the school in the cantonal school register.' },
+      { name: 'name', label: 'Name of the school', dataType: 'Text', required: true },
+      { name: 'level', label: 'School level', dataType: 'Code', required: true, description: 'Kindergarten, primary school, lower secondary school or upper secondary school.' },
+      { name: 'language_of_instruction', label: 'Language of instruction', dataType: 'Code', required: false, description: 'German, French or both.' },
+      { name: 'municipality_number', label: 'Municipality', dataType: 'Code', required: true, description: 'FSO municipality number.', conceptId: 'cl-municipality-numbers' },
+      { name: 'location', label: 'Location', dataType: 'Geometry', required: true, description: 'Point coordinates (LV95).' }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Data model (INTERLIS)', format: 'XML', url: 'https://data.example.ch/be/schulstandorte.ili', size: '4 KB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'cl-municipality-numbers' }
+    ],
+    qualityScore: 230,
+    source: 'manual',
+    views: 640,
+    downloads: 120
+  },
+  {
+    id: 'map-occupations-sbn-isco',
+    type: 'concept',
+    conceptKind: 'mapping',
+    title: 'Occupations: SBN 2000 to CH-ISCO-19',
+    description: 'Maps every occupation of the superseded Swiss Standard Classification of Occupations (SBN 2000) to the matching group of CH-ISCO-19, so that older surveys can be compared with current ones.',
+    publisherId: 'fso',
+    themeIds: ['work', 'statistical-basis'],
+    keywords: ['occupation', 'SBN 2000', 'CH-ISCO-19', 'classification', 'mapping'],
+    languages: ['de', 'fr', 'it'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_open',
+    spatial: 'Switzerland',
+    periodicity: 'irregular',
+    issued: '2020-01-01',
+    modified: '2024-06-14',
+    contactPoint: { name: 'FSO, Classifications', email: 'klassifikationen@bfs.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'standard',
+    version: '2.0',
+    codeCount: 2120,
+    mappingSample: [
+      { from: { code: '41101', label: 'Primary school teachers (example)' }, to: { code: '2341', label: 'Primary school teachers' }, reason: 'One to one' },
+      { from: { code: '86101', label: 'Nurses (example)' }, to: { code: '2221', label: 'Nursing professionals' }, reason: 'One to one' },
+      { from: { code: '86101', label: 'Nurses (example)' }, to: { code: '3221', label: 'Nursing associate professionals' }, reason: 'Split' },
+      { from: { code: '33201', label: 'Carpenters (example)' }, to: { code: '7115', label: 'Carpenters and joiners' }, reason: 'Merger' }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Mapping SBN 2000 – CH-ISCO-19', format: 'CSV', url: 'https://data.example.ch/bfs/sbn2000-chisco19.csv', size: '0.2 MB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'nom-sbn-2000' },
+      { type: 'usesConcept', targetId: 'nom-ch-isco-19' }
+    ],
+    qualityScore: 285,
+    source: 'manual',
+    views: 1830,
+    downloads: 970
+  },
+  {
+    id: 'map-canton-abbreviation-number',
+    type: 'concept',
+    conceptKind: 'mapping',
+    title: 'Cantons: abbreviation to FSO canton number',
+    description: 'Maps the two-letter canton abbreviations (ZH, BE …) to the FSO canton numbers (1–26). Needed when one dataset uses abbreviations and another one numbers.',
+    publisherId: 'fso',
+    themeIds: ['administration', 'statistical-basis'],
+    keywords: ['canton', 'abbreviation', 'canton number', 'mapping'],
+    languages: ['de', 'fr', 'it', 'en'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_open',
+    spatial: 'Switzerland',
+    periodicity: 'irregular',
+    issued: '2017-01-01',
+    modified: '2025-01-08',
+    contactPoint: { name: 'FSO, Spatial Divisions', email: 'gemeindeverzeichnis@bfs.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'standard',
+    version: '1.0',
+    codeCount: 26,
+    mappingSample: [
+      { from: { code: 'ZH', label: 'Zürich' }, to: { code: '1', label: 'Zürich' } },
+      { from: { code: 'BE', label: 'Bern' }, to: { code: '2', label: 'Bern' } },
+      { from: { code: 'LU', label: 'Luzern' }, to: { code: '3', label: 'Luzern' } },
+      { from: { code: 'UR', label: 'Uri' }, to: { code: '4', label: 'Uri' } },
+      { from: { code: 'JU', label: 'Jura' }, to: { code: '26', label: 'Jura' } }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Canton abbreviations and numbers', format: 'CSV', url: 'https://data.example.ch/bfs/kantone-kuerzel-nummer.csv', size: '1 KB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'cl-cantons' }
+    ],
+    qualityScore: 310,
+    source: 'manual',
+    views: 2650,
+    downloads: 1410
+  },
+  {
+    id: 'map-noga-nace',
+    type: 'concept',
+    conceptKind: 'mapping',
+    title: 'Economic activities: NOGA 2008 to NACE Rev. 2',
+    description: 'Maps the Swiss NOGA 2008 classes to the European classification NACE Rev. 2, for comparisons with the statistics of the European Union.',
+    publisherId: 'fso',
+    themeIds: ['national-economy', 'statistical-basis'],
+    keywords: ['NOGA', 'NACE', 'economic activity', 'Europe', 'mapping'],
+    languages: ['de', 'fr', 'it', 'en'],
+    accessRights: 'public',
+    isOpenData: true,
+    license: 'terms_by',
+    spatial: 'Switzerland',
+    periodicity: 'irregular',
+    issued: '2008-01-01',
+    modified: '2024-02-27',
+    contactPoint: { name: 'FSO, Classifications', email: 'klassifikationen@bfs.example.ch' },
+    publicationStatus: 'published',
+    registrationStatus: 'qualified',
+    version: '2008.2',
+    codeCount: 794,
+    mappingSample: [
+      { from: { code: '011100', label: 'Growing of cereals (example)' }, to: { code: '01.11', label: 'Growing of cereals' } },
+      { from: { code: '620100', label: 'Computer programming (example)' }, to: { code: '62.01', label: 'Computer programming activities' } },
+      { from: { code: '841100', label: 'General public administration (example)' }, to: { code: '84.11', label: 'General public administration activities' } }
+    ],
+    distributions: [
+      { id: 'd1', title: 'Mapping NOGA 2008 – NACE Rev. 2', format: 'XLSX', url: 'https://data.example.ch/bfs/noga2008-nace2.xlsx', size: '0.1 MB', linkStatus: 'ok', lastChecked: checked }
+    ],
+    relations: [
+      { type: 'usesConcept', targetId: 'nom-noga-2008' }
+    ],
+    qualityScore: 260,
+    source: 'manual',
+    views: 1290,
+    downloads: 540
   },
 
   // ---------------------------------------------------------------------------------------------

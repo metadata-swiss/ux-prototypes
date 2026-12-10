@@ -8,8 +8,7 @@
 // Step 5: AI mode (team workshop, November 2026): semantic search, simulated with topics and related words
 // (app/utils/semantic.ts); the page shows how the question was understood and offers matching filters
 
-import type { CatalogItemType } from '~/types/catalog'
-import { itemTypes } from '~/data/vocabularies'
+import { itemTypes, resourceTypes } from '~/data/vocabularies'
 
 definePageMeta({ layout: 'portal' })
 
@@ -116,8 +115,8 @@ const rangeText = computed(() => {
 const hasTimeFilter = computed(() => Boolean(fromYear.value || toYear.value))
 
 // --- type tabs ----------------------------------------------------------------------------------
-/** Tab order as in the I14Y catalogue */
-const TAB_TYPES: CatalogItemType[] = ['dataset', 'publicservice', 'dataservice', 'concept']
+/** The six resource types, data models and mapping tables included (team review, 9 December 2026) */
+const TAB_TYPES = RESOURCE_TYPE_ORDER
 
 const typeFilterCount = computed(() => filters.value.type.length)
 
@@ -131,14 +130,18 @@ const typeTabs = computed(() => {
   return [
     { label: `All (${formatNumber(all)})`, value: 'all' },
     ...TAB_TYPES.map(type => ({
-      label: `${itemTypes[type].labelPlural ?? itemTypes[type].label} (${formatNumber(counts.get(type) ?? 0)})`,
+      label: `${resourceTypes[type].labelPlural ?? resourceTypes[type].label} (${formatNumber(counts.get(type) ?? 0)})`,
       value: type,
-      icon: itemTypes[type].icon,
+      icon: resourceTypes[type].icon,
       // A type without results for the current search and filters cannot be chosen (unless it is selected)
       disabled: !counts.get(type) && typeTab.value !== type
     }))
   ]
 })
+
+// The research variant "quality hidden" (usePrototypeVariants) also hides the quality filter
+const { variants: prototypeVariants } = usePrototypeVariants()
+const qualityHidden = computed(() => prototypeVariants.value.quality === 'hidden')
 
 function setTypeTab(value: string | number) {
   setFilter('type', value === 'all' ? [] : [String(value)])
@@ -151,7 +154,7 @@ const currentQueryString = computed(() => {
   if (activeQuery.value) {
     params.set('q', activeQuery.value)
   }
-  for (const key of ['type', 'access', 'theme', 'org', 'level', 'format', 'space', 'status', 'kind'] as FacetKey[]) {
+  for (const key of FACET_KEYS) {
     const values = filters.value[key]
     if (values.length) {
       params.set(key, values.join(','))
@@ -210,7 +213,7 @@ function facetValueLabel(key: string, value: string) {
       <CatalogFilterBar
         :facets="facets"
         :filters="filters"
-        :exclude="['type']"
+        :exclude="qualityHidden ? ['type', 'quality'] : ['type']"
         :active-count="activeFilterCount - typeFilterCount"
         class="pt-6"
         @change="setFilter"
@@ -224,7 +227,7 @@ function facetValueLabel(key: string, value: string) {
             color="info"
             variant="subtle"
             title="Open data only"
-            description="Restricted and non-public entries are hidden. Choose “Whole catalogue” below the search field to search everything."
+            description="Restricted and non-public entries are hidden. Switch off “Open data only” below the search field to search everything."
             class="mb-6"
           />
 

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
-import { adminLevels, itemTypes, QUALITY_MAX } from '~/data/vocabularies'
+import { adminLevels, QUALITY_MAX, resourceTypes } from '~/data/vocabularies'
 
-// Organisation detail page: description, sub-units, parent and all published entries (FR-31).
+// Organisation detail page: description, sub-units, parent and the published resources (FR-31).
+// Team review, 9 December 2026: the logo of the organisation, the six resource types (data models and mapping
+// tables included) and a link to the filtered search instead of a list of all entries (as in the wireframe
+// metadata-swiss-organisation-detail.html: "34 Datensätze anzeigen – opens the search with the organisation filter").
 // Reference: context/sources/Layouts/odsn-org-detail-page.png and metadata-swiss-organisation-detail (2).html:
 // count tiles per type that link to the filtered search, metadata quality in five dimensions, showcases
 // (own and by data users) and the organisation data.
@@ -65,40 +68,29 @@ const { data: databaseRows } = useAsyncData(
   { watch: [isOpenDataView], default: () => undefined }
 )
 
-const PAGE_SIZE = 10
-const currentPage = ref(1)
-
 const localItems = computed(() => getOrganizationItems(organization.id, { includeChildren: true })
-  .filter(item => !isOpenDataView.value || item.isOpenData)
-  .sort((a, b) => b.modified.localeCompare(a.modified)))
+  .filter(item => !isOpenDataView.value || item.isOpenData))
 
-const items = computed(() => (databaseRows.value
-  ? databaseRows.value.map(toCatalogItem)
-  : localItems.value)
-  .sort((a, b) => b.modified.localeCompare(a.modified)))
+/** Entries for the counts: from the database (with imported records) or the curated entries */
+const items = computed(() => databaseRows.value ? databaseRows.value.map(toCatalogItem) : localItems.value)
 
-const pageItems = computed(() => items.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE))
-const rangeText = computed(() => {
-  const first = (currentPage.value - 1) * PAGE_SIZE + 1
-  const last = Math.min(currentPage.value * PAGE_SIZE, items.value.length)
-  return `Showing ${first}–${last} of ${formatNumber(items.value.length)}`
-})
-
-watch([isOpenDataView, databaseRows], () => {
-  currentPage.value = 1
-})
+/** The search with the organisation filter (sub-units included) */
+const searchLink = computed(() => `/search?org=${publisherIds.value.join(',')}`)
 
 const ownCount = computed(() => items.value.filter(item => item.publisherId === organization.id).length)
 
-const typeCounts = computed(() => (Object.keys(itemTypes) as (keyof typeof itemTypes)[])
-  .map(type => ({
-    type,
-    label: itemTypes[type].labelPlural ?? itemTypes[type].label,
-    icon: itemTypes[type].icon!,
-    count: items.value.filter(item => item.type === type).length,
-    to: `/search?org=${publisherIds.value.join(',')}&type=${type}`
+// All six resource types, also those without entries (team review: "display all 6 kinds of resources")
+const typeCounts = computed(() => RESOURCE_TYPE_ORDER
+  .map((type) => {
+    const count = items.value.filter(item => getResourceType(item) === type).length
+    return {
+      type,
+      label: resourceTypes[type].labelPlural ?? resourceTypes[type].label,
+      icon: resourceTypes[type].icon!,
+      count,
+      to: count ? `${searchLink.value}&type=${type}` : undefined
+    }
   }))
-  .filter(entry => entry.count > 0))
 
 // Metadata quality: average of the published entries and the five MQA dimensions (curated entries, which
 // carry the quality details; the database records only have a total score)
@@ -136,7 +128,14 @@ useSeoMeta({ title: organization.name, description: organization.description })
     <UBreadcrumb :items="breadcrumb" class="pt-6" :ui="{ list: 'flex-wrap' }" />
 
     <div class="flex flex-col gap-4 pt-4 sm:flex-row sm:items-start">
-      <UAvatar :alt="organization.initials ?? organization.shortName" :text="organization.initials ?? organization.shortName" size="3xl" />
+      <!-- Logo of the organisation (plain image: UAvatar would crop it to a circle); without one the neutral sample
+           picture fills the box (project owner, 10 December 2026) -->
+      <div v-if="organization.logo" class="flex h-24 w-48 shrink-0 items-center justify-center rounded-md bg-default p-2 shadow-sm ring ring-default">
+        <img :src="organization.logo" :alt="`Logo: ${organization.name}`" class="max-h-full max-w-full object-contain">
+      </div>
+      <div v-else class="h-24 w-48 shrink-0 overflow-hidden rounded-md shadow-sm">
+        <img :src="SAMPLE_IMAGE" alt="" class="size-full object-cover">
+      </div>
       <div class="min-w-0 flex-1">
         <h1 class="text-2xl font-bold text-highlighted sm:text-3xl">
           {{ organization.name }}
@@ -163,23 +162,47 @@ useSeoMeta({ title: organization.name, description: organization.description })
       </div>
     </div>
 
-    <div class="grid gap-8 pt-8 lg:grid-cols-3 lg:items-start">
+    <div class="grid grid-cols-1 gap-8 pt-8 lg:grid-cols-3 lg:items-start">
       <div class="flex min-w-0 flex-col gap-8 lg:col-span-2">
-        <section v-if="typeCounts.length" aria-labelledby="org-resources-title" class="flex flex-col gap-4">
-          <h2 id="org-resources-title" class="text-lg font-semibold text-highlighted">
-            Published resources
-          </h2>
-          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <UPageCard
-              v-for="entry in typeCounts"
-              :key="entry.type"
-              :title="formatNumber(entry.count)"
-              :description="entry.label"
-              :icon="entry.icon"
-              :to="entry.to"
-              variant="outline"
-              :ui="{ title: 'text-2xl' }"
+        <section aria-labelledby="org-resources-title" class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="org-resources-title" class="text-lg font-semibold text-highlighted">
+                Published resources
+              </h2>
+              <p class="text-sm text-muted">
+                The entries are in the search, with the filter “Organisation” already set{{ children.length ? ' (sub-units included)' : '' }}.
+              </p>
+            </div>
+            <UButton
+              v-if="items.length"
+              :label="`Show all ${formatNumber(items.length)} entries`"
+              trailing-icon="i-lucide-arrow-right"
+              :to="searchLink"
+              class="w-full justify-center sm:w-auto"
             />
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <template v-for="entry in typeCounts" :key="entry.type">
+              <UPageCard
+                v-if="entry.to"
+                :title="formatNumber(entry.count)"
+                :description="entry.label"
+                :icon="entry.icon"
+                :to="entry.to"
+                variant="outline"
+                :ui="{ title: 'text-2xl' }"
+              />
+              <!-- Resource types without entries stay visible, without a link -->
+              <UPageCard
+                v-else
+                title="0"
+                :description="`${entry.label} – none yet`"
+                :icon="entry.icon"
+                variant="soft"
+                :ui="{ title: 'text-2xl text-muted', description: 'text-muted', leadingIcon: 'text-dimmed' }"
+              />
+            </template>
           </div>
         </section>
 
@@ -204,37 +227,6 @@ useSeoMeta({ title: organization.name, description: organization.description })
               <ShowcaseCard v-for="showcase in orgShowcases.byUsers" :key="showcase.id" :showcase="showcase" />
             </div>
           </div>
-        </section>
-
-        <section aria-labelledby="org-entries-title" class="flex flex-col gap-4">
-          <h2 id="org-entries-title" class="text-lg font-semibold text-highlighted">
-            Entries ({{ formatNumber(items.length) }})
-          </h2>
-
-          <div v-if="pageItems.length" class="flex flex-col gap-4">
-            <CatalogResultCard v-for="item in pageItems" :key="item.id" :item="item" />
-          </div>
-
-          <div v-if="items.length > PAGE_SIZE" class="flex flex-col items-center gap-3 pt-2">
-            <UPagination
-              v-model:page="currentPage"
-              :total="items.length"
-              :items-per-page="PAGE_SIZE"
-              :sibling-count="1"
-            />
-            <p class="text-sm text-muted">
-              {{ rangeText }}
-            </p>
-          </div>
-
-          <UEmpty
-            v-if="!items.length"
-            icon="i-lucide-database"
-            title="No entries"
-            description="This organisation has no published entries in the current view."
-            variant="naked"
-            class="py-12"
-          />
         </section>
       </div>
 

@@ -350,7 +350,7 @@ function formatDuration(seconds?: number) {
           />
         </div>
 
-        <UFormField label="Observation" hint="Optional – what was easy, what was unclear?">
+        <UFormField label="Observation (optional)" description="What was easy, what was unclear?">
           <UTextarea
             v-model="finishNotes"
             :rows="3"
